@@ -1,4 +1,4 @@
-<button class="native-button action {{variant}} {{compact ? 'compact' : ''}} {{alignStart ? 'align-start' : ''}} {{trailingIcon ? 'has-trailing' : ''}}" disabled="{{disabled || loading}}" loading="{{loading}}" open-type="{{openType}}" aria-label="{{ariaLabel}}" hover-class="action-hover" bindtap="press">
+<button class="native-button motion-press action {{variant}} {{compact ? 'compact' : ''}} {{alignStart ? 'align-start' : ''}} {{trailingIcon ? 'has-trailing' : ''}}" disabled="{{disabled || loading}}" loading="{{loading}}" open-type="{{openType}}" aria-label="{{ariaLabel}}" hover-class="button-pressed" hover-start-time="20" hover-stay-time="100" bindtap="press">
   <slot />
   <view wx:if="{{trailingIcon}}" class="trailing"><lab-icon name="{{trailingIcon}}" /></view>
 </button>

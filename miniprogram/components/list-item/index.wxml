@@ -1,0 +1,11 @@
+<button class="native-button navigation-item {{surface ? 'surface' : ''}} {{divided ? 'divided' : ''}}"
+  hover-class="button-pressed" hover-start-time="20" hover-stay-time="100" bindtap="press" aria-label="{{ariaLabel || (description ? label + '，' + description : label)}}">
+  <view class="navigation-item-content">
+    <view wx:if="{{label}}" class="navigation-item-label">
+      <text class="block">{{label}}</text>
+      <text wx:if="{{description}}" class="navigation-item-description">{{description}}</text>
+    </view>
+    <slot wx:else />
+  </view>
+  <lab-icon name="next" class="navigation-item-arrow {{expanded ? 'expanded' : ''}}" />
+</button>

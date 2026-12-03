@@ -1,6 +1,8 @@
 const { createHash } = require('node:crypto');
+const { createAdministration, SYSTEM_NAME, BROADCAST } = require('./administration');
+const builtInRecipes = require('./built-in-recipes.json');
 
-const official = new Set(['citrus', 'negroni', 'orange', 'fizz', 'grapefruit']);
+const official = new Set(builtInRecipes.map(recipe => recipe.id));
 const sha = (...values) => createHash('sha256').update(values.join(':')).digest('hex');
 const validId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(value);
 const validAccount = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
@@ -83,7 +85,7 @@ function validatedRecipe(input, owner, validFile) {
   return { name, intro, cover: input.cover, base, level, tastes, time, active, ingredients, tools, steps, art: 'citrus', english: '' };
 }
 
-function createCommunity({ db, cloud, accountData, validFile }) {
+function createCommunity({ db, cloud, accountData, validFile, systemAccount, administration }) {
   const content = db.collection('mixology_content');
   const accounts = db.collection('mixology_accounts');
   const notices = db.collection('mixology_notifications');
@@ -100,10 +102,13 @@ function createCommunity({ db, cloud, accountData, validFile }) {
   async function member(id) { return validAccount(id) ? one(content, sha('member', id)) : null; }
   async function recipe(id) { return validId(id) ? one(content, sha('recipe', id)) : null; }
 
-  async function moderator(account) {
-    if ((process.env.MIXOLOGY_MODERATORS || '').split(',').map(trimmed).includes(account)) return true;
-    const grant = await one(content, sha('moderator', account));
-    return grant?.kind === 'moderator' && grant.owner === account && grant.enabled === true;
+  const { moderator, system } = administration || createAdministration({ db, systemAccount });
+  const canManage = async (item, account) => item && (!item.official ? item.owner === account :
+    !item.builtIn && (system(account) || (item.publisher === account && await moderator(account))));
+
+  async function ensureMember(account) {
+    const id = sha('member', account);
+    if (!(await one(content, id))) await content.doc(id).set({ data: { kind: 'member', owner: account, updated: Date.now() } });
   }
   async function mediaLinks(ids) {
     const files = [...new Set(ids.filter(Boolean))];
@@ -115,6 +120,7 @@ function createCommunity({ db, cloud, accountData, validFile }) {
     return links;
   }
   async function author(id) {
+    if (system(id)) return { id, name: SYSTEM_NAME, avatar: '调', bio: '', avatarImage: '' };
     requireValue(await member(id), '该用户不存在');
     const profile = (await fields(id)).profile;
     const name = profile?.name || ('调酒师 ' + id.slice(0, 5));
@@ -125,7 +131,9 @@ function createCommunity({ db, cloud, accountData, validFile }) {
     if (!validAccount(recipient) || source === recipient) return;
     const noticeId = sha('notice', recipient, source, key);
     const time = Date.now();
-    await notices.doc(noticeId).set({ data: { recipient, ...values, createdAt: time, time: date(time) } });
+    const avatar = values.authorId ? (await fields(values.authorId)).profile?.avatar : '';
+    const authorAvatar = avatar && validFile(avatar, values.authorId) ? avatar : '';
+    await notices.doc(noticeId).set({ data: { recipient, ...values, authorAvatar, createdAt: time, time: date(time) } });
   }
   async function blocked(a, b) {
     const [left, right] = await Promise.all([fields(a), fields(b)]);
@@ -148,47 +156,72 @@ function createCommunity({ db, cloud, accountData, validFile }) {
       const { cover, steps, ...fields } = item.publicRecipe;
       return {
         ...fields, id: item.id, author: requester === item.owner ? 'me' : item.owner, ownerId: item.owner,
-        creator: creators[item.owner], visibility: item.visibility === 'published' ? 'published' : 'hidden', featured: false, newest: item.publishedAt,
-        displayCover: links[cover] || '',
-        steps: steps.map(({ image, ...step }) => ({ ...step, displayImage: links[image] || '' })),
-        ...await counts(item.id)
+        creator: creators[item.owner], visibility: item.visibility === 'published' ? 'published' : 'hidden',
+        official: !!item.official, builtIn: !!item.builtIn,
+        featured: !!item.builtIn && fields.featured, newest: item.builtIn ? fields.newest : item.publishedAt,
+        displayCover: links[cover] || (item.builtIn ? fields.displayCover : ''),
+        steps: steps.map(({ image, ...step }) => ({ ...step, displayImage: links[image] || (item.builtIn ? step.displayImage || '' : '') })),
+        ...(item.builtIn ? {} : await counts(item.id))
       };
     }));
   }
 
   const routes = {
-    async register(_, account) {
-      const id = sha('member', account);
-      if (!(await one(content, id))) await content.doc(id).set({ data: { kind: 'member', owner: account, updated: Date.now() } });
-      return { moderator: !!await moderator(account) };
+    async register(_, account, authenticated) {
+      await ensureMember(account);
+      return { moderator: authenticated && !!await moderator(account), systemAdmin: authenticated && system(account) };
     },
-    async security(_, account) {
-      const phone = await one(content, sha('phone', account));
-      return { maskedPhone: phone?.masked || '' };
-    },
-    async bindPhone({ code }, account) {
-      requireValue(await member(account) && validId(code), '请重新授权微信手机号');
-      let result;
-      try { result = await cloud.openapi.phonenumber.getPhoneNumber({ code }); }
-      catch (error) { throw new RequestError('微信手机号验证暂不可用'); }
-      const number = result.phoneInfo?.purePhoneNumber;
-      requireValue(typeof number === 'string' && /^\d{7,15}$/.test(number), '微信手机号验证未完成');
-      const masked = number.slice(0, 3) + '****' + number.slice(-4);
-      await content.doc(sha('phone', account)).set({ data: { kind: 'phone', owner: account, masked, updated: Date.now() } });
-      return { maskedPhone: masked };
+    async seedBuiltInRecipes(_, account) {
+      requireValue(system(account), '仅初始化系统管理员可以导入内置配方');
+      await ensureMember(account);
+      const inserted = await Promise.all(builtInRecipes.map(async item => {
+        const _id = sha('recipe', item.id);
+        const existing = await one(content, _id);
+        if (existing) {
+          requireValue(existing.builtIn && existing.owner === account, '内置配方编号已被占用，请核对后重试');
+          return 0;
+        }
+        try {
+          await content.add({ data: {
+            _id, kind: 'recipe', id: item.id, owner: account, publisher: account, builtIn: true, official: true,
+            publicRecipe: item, version: 1, visibility: 'published', status: 'approved', publishedAt: 0, updated: 0
+          } });
+          return 1;
+        } catch (error) {
+          const concurrent = await one(content, _id);
+          if (!concurrent) throw error;
+          requireValue(concurrent.builtIn && concurrent.owner === account, '内置配方编号已被占用，请核对后重试');
+          return 0;
+        }
+      }));
+      return { inserted: inserted.reduce((sum, count) => sum + count, 0), total: builtInRecipes.length };
     },
     async listPublished(_, account) {
       const hidden = (await fields(account)).blocks || [];
-      const records = await rows({ kind: 'recipe', visibility: 'published' }, 40);
-      return { recipes: await published(records.filter(item => !hidden.includes(item.owner)), account) };
+      const [latest, builtIns] = await Promise.all([
+        rows({ kind: 'recipe', visibility: 'published' }, 40),
+        systemAccount ? rows({ kind: 'recipe', builtIn: true, visibility: 'published' }, 50) : []
+      ]);
+      const records = [...new Map([...latest, ...builtIns].map(item => [item.id, item])).values()];
+      const owners = [...new Set(records.filter(item => !item.official).map(item => item.owner))].filter(id => !hidden.includes(id));
+      const visibility = await Promise.all(owners.map(async id => !(await fields(id)).blocks?.includes(account)));
+      const visible = new Set(owners.filter((id, index) => visibility[index]));
+      return { recipes: await published(records.filter(item => item.official || visible.has(item.owner)), account) };
+    },
+    async listBlocks(_, account) {
+      const ids = (await fields(account)).blocks || [];
+      return { profiles: await Promise.all(ids.map(async id => {
+        if (await member(id)) return author(id);
+        return { id, name: '用户 ' + id.slice(0, 5), avatar: '用' };
+      })) };
     },
     async getRecipe({ id }, account) {
       const item = await recipe(id);
-      const available = item?.visibility === 'published' && !await blocked(account, item.owner);
+      const available = item?.visibility === 'published' && (item.official || !await blocked(account, item.owner));
       return { recipe: available ? (await published([item], account))[0] : null };
     },
     async author({ id }, account) {
-      requireValue(validAccount(id) && (id === account || !await blocked(account, id)), '该创作者暂不可查看');
+      requireValue(validAccount(id) && (system(id) || id === account || !await blocked(account, id)), '该创作者暂不可查看');
       const [creator, following, followers, recipes] = await Promise.all([
         author(id),
         content.where({ kind: 'follow', owner: id, enabled: true }).count(),
@@ -206,7 +239,7 @@ function createCommunity({ db, cloud, accountData, validFile }) {
       requireValue(validId(draft?.id) && (!draft.recipeId || validId(draft.recipeId)), '配方编号无效');
       const id = draft.recipeId || sha('user-recipe', account, draft.id).slice(0, 32);
       const previous = await recipe(id);
-      requireValue(!official.has(id) && (!previous || previous.owner === account), '这不是你的配方');
+      requireValue(!official.has(id) && (!previous || (!previous.official && previous.owner === account)), '这不是你的配方');
       if (previous?.status === 'pending') return { id, status: 'pending' };
       const candidate = validatedRecipe(draft, account, validFile);
       const docId = sha('recipe', id);
@@ -231,6 +264,47 @@ function createCommunity({ db, cloud, accountData, validFile }) {
       });
       return { id, status: 'pending' };
     },
+    async publishOfficialRecipe({ draft, announce }, account) {
+      requireValue(systemAccount && await moderator(account), '当前账号没有直接发布权限');
+      requireValue(validId(draft?.id) && (!draft.recipeId || validId(draft.recipeId)) && typeof announce === 'boolean', '配方编号无效');
+      const id = draft.recipeId || sha('official-recipe', account, draft.id).slice(0, 32);
+      requireValue(!official.has(id), '内置配方暂不能修改，请创建新配方');
+      const request = sha('official-release', account, draft.id);
+      const current = await recipe(id);
+      requireValue(current ? current.official && await canManage(current, account) : !draft.recipeId, '这份配方不可直接发布');
+      if (current?.release === request) return { id, status: 'approved' };
+      const candidate = validatedRecipe(draft, account, validFile);
+      const docId = sha('recipe', id);
+      if (!current) {
+        try {
+          await content.add({ data: {
+            _id: docId, kind: 'recipe', id, owner: systemAccount, publisher: account, official: true,
+            status: 'draft', visibility: 'private', version: 0, updated: Date.now()
+          } });
+        } catch (error) {
+          if (!await recipe(id)) throw error;
+        }
+      }
+      await db.runTransaction(async transaction => {
+        const ref = transaction.collection('mixology_content').doc(docId);
+        const { data } = await ref.get();
+        requireValue(data.official && data.owner === systemAccount && (data.publisher === account || system(account)) && data.visibility !== 'removed', '这份配方不可直接发布');
+        if (data.release === request) return;
+        const version = data.version + 1;
+        requireValue(draft.version === 'V' + version, '配方已有更新，请打开最新版本重试');
+        const now = Date.now();
+        await ref.update({ data: {
+          publicRecipe: { ...candidate, version: 'V' + version }, pendingRecipe: null, version,
+          release: request, status: 'approved', visibility: 'published', publishedAt: now, updated: now
+        } });
+        if (announce) await transaction.collection('mixology_notifications').doc(sha('official-release', id, version)).set({ data: {
+          recipient: BROADCAST, category: '系统', messageType: 'recipe-release', authorName: SYSTEM_NAME, icon: 'check',
+          title: '调酒实验室发布了新配方', summary: candidate.name, body: candidate.intro,
+          recipeId: id, createdAt: now, time: date(now)
+        } });
+      });
+      return { id, status: 'approved' };
+    },
     async withdrawRecipe({ id }, account) {
       const item = await recipe(id);
       requireValue(item?.owner === account, '这不是你的配方');
@@ -243,20 +317,29 @@ function createCommunity({ db, cloud, accountData, validFile }) {
       return {};
     },
     async myRecipes(_, account) {
-      const records = await rows({ kind: 'recipe', owner: account }, 80);
+      const [owned, officialByPublisher] = await Promise.all([
+        rows({ kind: 'recipe', owner: account }, 80),
+        system(account) ? [] : moderator(account).then(allowed => allowed ? rows({ kind: 'recipe', official: true, publisher: account }, 80) : [])
+      ]);
+      const records = [...owned, ...officialByPublisher];
       return {
         published: await published(records.filter(item => item.visibility !== 'removed'), account),
         status: records.map(item => ({ id: item.id, status: item.status, reason: item.reason || '' }))
       };
     },
-    async ownerRecipe({ id }, account) {
+    async ownerRecipe({ id }, account, authenticated) {
       const item = await recipe(id);
-      requireValue(item?.owner === account && item.visibility !== 'removed' && item.publicRecipe, '配方已不可编辑');
-      return { recipe: { ...item.publicRecipe, id, author: 'me', version: 'V' + item.version } };
+      requireValue(await canManage(item, account) && (!item.official || authenticated) && item.visibility !== 'removed' && item.publicRecipe, '配方已不可编辑');
+      const model = { ...item.publicRecipe, id, author: 'me', version: 'V' + item.version, official: !!item.official };
+      if (item.official) {
+        if (!validFile(model.cover, account)) model.cover = '';
+        model.steps = model.steps.map(step => validFile(step.image, account) ? step : { ...step, image: '' });
+      }
+      return { recipe: model };
     },
-    async hideRecipe({ id, remove }, account) {
+    async hideRecipe({ id, remove }, account, authenticated) {
       const item = await recipe(id);
-      requireValue(item?.owner === account && item.visibility !== 'removed', '配方已不可操作');
+      requireValue(await canManage(item, account) && (!item.official || authenticated) && item.visibility !== 'removed', '配方已不可操作');
       const data = { visibility: remove ? 'removed' : 'private', updated: Date.now() };
       if (remove) Object.assign(data, { status: 'removed', pendingRecipe: null });
       await content.doc(item._id).update({ data });
@@ -278,8 +361,10 @@ function createCommunity({ db, cloud, accountData, validFile }) {
         await notify(owner, account, [kind, id, calendarDay].join(':'), {
           category: kind === 'follow' ? '用户关系' : '社区互动',
           title: kind === 'follow' ? '你收到一位新的关注者' : '有人喜欢了你的配方',
-          summary: actor.name, body: kind === 'follow' ? actor.name + ' 关注了你。' : actor.name + ' 点赞了你的配方。',
-          ...(kind === 'follow' ? { authorId: account, icon: 'user' } : { recipeId: id, icon: 'like' })
+          summary: kind === 'follow' ? '关注了你' : '点赞了你的配方',
+          body: kind === 'follow' ? actor.name + ' 关注了你。' : actor.name + ' 点赞了你的配方。',
+          authorName: actor.name, authorId: account,
+          ...(kind === 'follow' ? { icon: 'user' } : { recipeId: id, icon: 'like' })
         });
       }
       return { enabled, ...(kind === 'like' ? await counts(id) : {}) };
@@ -324,6 +409,17 @@ function createCommunity({ db, cloud, accountData, validFile }) {
       await content.doc(item._id).update({ data: { status: 'removed', text: '', updated: Date.now() } });
       return {};
     },
+    async commentReaction({ id, enabled }, account) {
+      requireValue(await member(account) && validId(id) && typeof enabled === 'boolean', '当前无法点赞');
+      const comment = await one(content, sha('comment', id));
+      requireValue(comment?.status === 'approved' && !await blocked(account, comment.owner), '这条评论暂不可查看');
+      const target = await recipe(comment.target);
+      requireValue(official.has(comment.target) || (target?.visibility === 'published' && !await blocked(account, target.owner)), '配方暂不可查看');
+      await content.doc(sha('comment-like', account, id)).set({ data: {
+        kind: 'comment-like', owner: account, target: id, enabled, updated: Date.now()
+      } });
+      return { enabled };
+    },
     async reviewQueue(_, account) {
       requireValue(await moderator(account), '当前账号无法审核');
       const [recipes, comments] = await Promise.all([
@@ -334,10 +430,11 @@ function createCommunity({ db, cloud, accountData, validFile }) {
       return { entries: [
         ...recipes.map(item => ({
           id: item.id, kind: 'recipe', title: item.pendingRecipe.name, detail: item.pendingRecipe.intro,
+          own: item.owner === account,
           image: links[item.pendingRecipe.cover] || '',
           steps: item.pendingRecipe.steps.map(step => ({ title: step.title, description: step.description, image: links[step.image] || '' }))
         })),
-        ...comments.map(item => ({ id: item.id, kind: 'comment', title: '配方评论', detail: item.text }))
+        ...comments.map(item => ({ id: item.id, kind: 'comment', title: '配方评论', detail: item.text, own: item.owner === account }))
       ] };
     },
     async review({ id, kind, approve, reason }, account) {
@@ -363,9 +460,11 @@ function createCommunity({ db, cloud, accountData, validFile }) {
       });
       if (kind === 'comment' && approve) {
         const target = await recipe(submitted.target);
+        const actor = await author(submitted.owner);
         await notify(submitted.reply?.owner || target?.owner, submitted.owner, 'comment:' + id, {
           category: '社区互动', title: submitted.reply ? '收到一条回复' : '收到一条配方评论',
-          summary: submitted.text.slice(0, 45), body: submitted.text, recipeId: submitted.target, icon: 'chat'
+          summary: submitted.text.slice(0, 45), body: submitted.text, recipeId: submitted.target,
+          authorId: submitted.owner, authorName: actor.name, commentId: id, icon: 'chat'
         });
       }
       return {};
@@ -381,7 +480,7 @@ function createCommunity({ db, cloud, accountData, validFile }) {
         if (!hidden.includes(peer) && !unique.has(peer)) unique.set(peer, item);
       });
       return { items: await Promise.all([...unique.entries()].map(async ([id, last]) => ({
-        id, author: await author(id), summary: last.text, time: date(last.updated),
+        id, author: await author(id), summary: last.text, time: date(last.updated), updatedAt: last.updated,
         unread: received.filter(item => item.owner === id && item.updated > (state.chatReads?.[id] || 0)).length
       }))) };
     },
@@ -391,11 +490,12 @@ function createCommunity({ db, cloud, accountData, validFile }) {
         rows({ kind: 'message', owner: account, target: id }), rows({ kind: 'message', owner: id, target: account }), author(id)
       ]);
       const items = [...sent, ...received].sort((a, b) => a.updated - b.updated).map(item => ({
-        id: item.id, own: item.owner === account, text: item.text, time: date(item.updated)
+        id: item.id, own: item.owner === account, text: item.text, time: date(item.updated),
+        ...(item.reply ? { reply: item.reply } : {})
       }));
       return { items, creator, seenThrough: received[0]?.updated || 0 };
     },
-    async send({ id, text, requestId }, account) {
+    async send({ id, text, requestId, replyId }, account) {
       const body = trimmed(text);
       requireValue(await member(account) && id !== account && await member(id) && !await blocked(account, id), '当前无法发送私信');
       const contact = await fields(id);
@@ -403,18 +503,25 @@ function createCommunity({ db, cloud, accountData, validFile }) {
       requireValue(body.length && body.length <= 500 && validId(requestId), '请填写 1–500 字消息');
       const messageId = sha('message', account, requestId);
       if (!(await one(content, messageId))) {
+        let reply;
+        if (replyId) {
+          const quoted = validId(replyId) && await one(content, replyId);
+          requireValue(quoted?.kind === 'message' && ((quoted.owner === account && quoted.target === id) ||
+            (quoted.owner === id && quoted.target === account)), '要回复的消息暂不可查看');
+          reply = { id: quoted.id, text: quoted.text.slice(0, 110), name: (await author(quoted.owner)).name };
+        }
         await content.doc(messageId).set({ data: {
-          kind: 'message', id: messageId, owner: account, target: id, text: body, updated: Date.now()
+          kind: 'message', id: messageId, owner: account, target: id, text: body, updated: Date.now(), ...(reply ? { reply } : {})
         } });
       }
-      return {};
+      return { id: messageId };
     }
   };
 
-  return async (event, account) => {
+  return async (event, account, authenticated = true) => {
     const route = Object.prototype.hasOwnProperty.call(routes, event.action) && routes[event.action];
     if (!route) return null;
-    try { return { ok: true, ...await route(event, account) }; }
+    try { return { ok: true, ...await route(event, account, authenticated) }; }
     catch (error) {
       if (error instanceof RequestError) return { ok: false, message: error.message };
       throw error;

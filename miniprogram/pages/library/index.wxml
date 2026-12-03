@@ -14,7 +14,7 @@
     <text class="lead">收藏的配方，可以随时回来复做。</text>
     <view wx:if="{{items.length}}" class="grid section"><recipe-card wx:for="{{items}}" wx:key="id" recipe="{{item}}" featured /></view>
     <view wx:for="{{hiddenFavorites}}" wx:key="*this" class="notice section">
-      <lab-icon name="lock" /><view class="grow"><text class="block">这份配方暂时无法查看</text><text class="small muted">配方可能已下架或被屏蔽。</text></view><lab-chip interactive class="chip-host" data-id="{{item}}" bind:press="removeFavorite">移除</lab-chip>
+      <lab-icon name="lock" /><view class="grow"><text class="block">这份配方暂时无法查看</text><text class="small muted">配方可能已下架或被屏蔽。</text></view><lab-chip interactive appearance="button" class="chip-host" data-id="{{item}}" bind:press="removeFavorite">移除</lab-chip>
     </view>
     <view wx:if="{{!items.length && !hiddenFavorites.length}}" class="empty">
       <view class="badge"><lab-icon name="bookmark" /></view>
@@ -26,10 +26,10 @@
     <text class="lead">记录制作过程，也记住当时的风味。</text>
     <view wx:for="{{items}}" wx:key="id" class="section">
       <text class="small muted">{{item.date}}</text>
-      <button class="native-button surface row gap card" data-id="{{item.id}}" bindtap="record">
+      <lab-list-item surface class="card" data-id="{{item.id}}" bind:press="record" aria-label="{{'查看' + item.recipe.name + '的制作记录'}}">
         <template is="thumb" data="{{recipe: item.recipe}}" />
-        <view class="grow"><text class="subheading">{{item.recipe.name}}</text><text class="small muted">{{item.servings}} 份 · {{item.recipe.version}} · 本机已保存</text><text class="block small gold">回看制作过程 →</text></view>
-      </button>
+        <view class="grow"><text class="subheading">{{item.recipe.name}}</text><text class="small muted">{{item.servings}} 份 · {{item.recipe.version}}</text><text class="block small gold">回看制作过程 →</text></view>
+      </lab-list-item>
     </view>
     <view wx:if="{{!items.length}}" class="empty">
       <view class="badge"><lab-icon name="book" /></view>
@@ -51,11 +51,11 @@
       <lab-button variant="text" compact bind:press="removeRecord">删除这条记录</lab-button>
     </view>
   </view>
-  <view wx:elif="{{mode === 'record'}}" class="page empty"><text class="section-title">这条记录暂时无法查看</text></view>
+  <block wx:elif="{{mode === 'record'}}" />
   <view wx:elif="{{mode === 'review'}}" class="page">
     <text class="title">待审核内容</text>
-    <lab-notice wx:if="{{reviewError}}" class="section"><text class="grow">{{reviewError}}</text><lab-button compact bind:press="loadQueue">刷新</lab-button></lab-notice>
-    <view wx:elif="{{!queue.length}}" class="empty"><text class="section-title">暂无待审核内容</text></view>
+    <lab-button wx:if="{{!loadingQueue && reviewError}}" class="section" compact bind:press="showQueue">重新加载</lab-button>
+    <view wx:elif="{{!loadingQueue && !queue.length}}" class="empty"><text class="section-title">暂无待审核内容</text></view>
     <view wx:for="{{queue}}" wx:key="id" class="surface section stack">
       <text class="section-title">{{item.title}}</text>
       <lab-photo wx:if="{{item.image}}" variant="detail" src="{{item.image}}" />
@@ -64,7 +64,8 @@
         <text class="subheading">{{step.title}}</text><text class="paragraph">{{step.description}}</text>
         <lab-photo wx:if="{{step.image}}" variant="step" src="{{step.image}}" />
       </view>
-      <view class="row gap">
+      <text wx:if="{{item.own}}" class="small muted">请由其他审核员处理这项内容。</text>
+      <view wx:else class="row gap">
         <lab-button class="grow" data-id="{{item.id}}" data-kind="{{item.kind}}" data-approve="{{false}}" bind:press="reviewDecision">退回</lab-button>
         <lab-button variant="primary" class="grow" data-id="{{item.id}}" data-kind="{{item.kind}}" data-approve="{{true}}" bind:press="reviewDecision">通过</lab-button>
       </view>
@@ -76,18 +77,19 @@
     <view class="row gap section">
       <lab-chip interactive selected="{{tab === item.id}}" wx:for="{{tabs}}" wx:key="id" class="grow chip-host" data-tab="{{item.id}}" bind:press="select">{{item.name}}</lab-chip>
     </view>
-    <view wx:for="{{items}}" wx:key="id" class="surface row gap card managed">
-      <button class="native-button row gap grow manage-link" data-id="{{item.id}}" bindtap="open">
+    <view wx:for="{{items}}" wx:key="id" class="surface card managed">
+      <lab-list-item class="manage-link {{item.pending || item.builtIn ? '' : 'with-action'}}" data-id="{{item.id}}" bind:press="open"
+        aria-label="{{item.name || '未命名配方'}}">
         <template is="thumb" data="{{recipe: item}}" />
         <view class="grow">
           <text class="subheading">{{item.name || '未命名配方'}}</text>
-          <text class="small muted">{{item.version}} · {{item.pending ? '本机待审核' : tab === 'drafts' ? '草稿' : tab === 'hidden' ? '已下架' : '已公开'}}</text>
+          <text class="small muted">{{item.version}} · {{item.pending ? '等待审核' : tab === 'drafts' ? '草稿' : tab === 'hidden' ? '已下架' : '已公开'}}</text>
           <text class="block small gold">{{item.pending ? '查看审核进度' : tab === 'public' ? '查看配方' : '继续编辑'}} →</text>
         </view>
-      </button>
-      <button wx:if="{{!item.pending}}" class="native-button icon-btn" data-id="{{item.id}}" bindtap="actions" aria-label="{{tab === 'drafts' ? '删除草稿' : '更多配方操作'}}"><lab-icon name="more" /></button>
+      </lab-list-item>
+      <button wx:if="{{!item.pending && !item.builtIn}}" class="native-button icon-btn manage-action" data-id="{{item.id}}" bindtap="actions" aria-label="{{tab === 'drafts' ? '删除草稿' : '更多配方操作'}}"><lab-icon name="more" /></button>
     </view>
-    <view wx:if="{{!items.length}}" class="empty">
+    <view wx:if="{{!items.length && (!loadingRecipes || tab === 'drafts')}}" class="empty">
       <view class="badge"><lab-icon name="book" /></view>
       <text class="section-title">{{tab === 'drafts' ? '还没有草稿' : tab === 'hidden' ? '还没有下架配方' : '还没有已发布配方'}}</text>
       <text wx:if="{{tab === 'public'}}" class="small muted">完成编辑后，可提交配方审核。</text>
@@ -95,3 +97,5 @@
     <view class="dock"><lab-button variant="primary" trailing-icon="plus-dark" class="primary" bind:press="create"><text>创建新配方</text></lab-button></view>
   </view>
 </block>
+
+<error-banner id="error-banner" />

@@ -1,21 +1,42 @@
 page {
-  /* Figma 夜色琥珀色板。尺寸以 402 宽画板换算到 750rpx。 */
-  --bg: #111413;
-  --surface: #1c211f;
-  --raised: #242b27;
-  --line: #354039;
-  --text: #f4f0e7;
-  --secondary: #b0b8ae;
-  --muted: #829087;
-  --gold: #e9b674;
-  --gold-dim: #352c21;
+  /* 以 402px 设计稿映射至 750rpx。 */
+  --bg: #000000;
+  --surface: #1b1b1b;
+  --raised: #242424;
+  --line: #303030;
+  --text: #ffffff;
+  --secondary: #b8b8b8;
+  --muted: #8c8c8c;
+  --gold: #f0c890;
+  --gold-dim: #352a1e;
+  --paper: #ffffff;
+  --paper-bg: #efefef;
+  --paper-soft: #f0f0f0;
+  --paper-line: #e2e2e2;
+  --ink: #111111;
+  --ink-soft: #666666;
+  --ink-muted: #8c8c8c;
+  --ink-subtle: #999999;
+  --ink-faint: #b8b8b8;
+  --unread: #ff2b59;
+  --tabs-bg: #000000;
+  --tabs-active: #e9b674;
+  --gutter: 30rpx;
+  --tab-height: 134rpx;
+  --radius-control: 11rpx;
+  --radius-photo: 34rpx;
   --success: #a8c6ad;
   --danger: #ed9c89;
+  --error-surface: #fff1ee;
+  --error-line: #f6cbc5;
+  --error-text: #6d241c;
+  --error-icon: #a83a30;
   --font-body: 28rpx;
   --font-small: 22rpx;
   --font-caption: 19rpx;
   --font-title: 52rpx;
   --font-section: 37rpx;
+  --space-4: 8rpx;
   --space-8: 15rpx;
   --space-12: 22rpx;
   --space-16: 30rpx;
@@ -24,9 +45,29 @@ page {
   --radius-sm: 22rpx;
   --radius-md: 30rpx;
   --radius-lg: 37rpx;
-  --tap-target: 82rpx;
-  --action-height: 97rpx;
+  --button-radius: var(--radius-md);
+  --button-radius-compact: var(--radius-sm);
+  --tap-target: max(44px, 82rpx);
+  --action-height: max(48px, 90rpx);
+  --list-item-arrow-width: 38rpx;
+  --field-height: 56px;
+  --field-compact-height: 48px;
+  --field-font-size: 16px;
   --safe-bottom: env(safe-area-inset-bottom);
+  --motion-quick: 160ms;
+  --motion-exit: 200ms;
+  --motion-standard: 240ms;
+  --motion-panel: 300ms;
+  --motion-ease-out: cubic-bezier(.2,.75,.25,1);
   --text-font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft Yahei", sans-serif;
-  --display-font: "Songti SC", STSong, serif;
+  --display-font: "Noto Serif SC", "Songti SC", STSong, serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  page {
+    --motion-quick: 1ms;
+    --motion-exit: 1ms;
+    --motion-standard: 1ms;
+    --motion-panel: 1ms;
+  }
 }

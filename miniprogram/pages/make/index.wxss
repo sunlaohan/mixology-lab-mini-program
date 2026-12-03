@@ -2,7 +2,7 @@
 .tool-check { text-align: left; width: 100%; margin-top: 26rpx; }
 .progress { gap: 12rpx; margin: 14rpx 0 10rpx; }
 .progress-button { height: 37rpx; }
-.progress-button > view { width: 100%; height: 5rpx; border-radius: 5rpx; background: var(--line); }
+.progress-button > view { width: 100%; height: 5rpx; border-radius: 5rpx; background: var(--line); transition: background-color var(--motion-standard) var(--motion-ease-out); }
 .progress-button .current { background: var(--gold); }
 .progress-button .done { background: #987449; }
 .step-art { width: 100%; }

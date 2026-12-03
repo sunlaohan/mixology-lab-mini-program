@@ -1,0 +1,57 @@
+<block wx:if="{{allowed}}">
+  <lab-nav title="{{title}}" back />
+  <view class="page admin-page" wx:if="{{authorized}}">
+    <block wx:if="{{mode === 'admins'}}">
+      <view class="row gap admin-search">
+        <input class="field grow" maxlength="64" placeholder="输入账号、手机号或用户 ID" value="{{identifier}}" bindinput="inputIdentifier" bindconfirm="findUser" confirm-type="search" />
+        <lab-button compact loading="{{searching}}" disabled="{{!identifier || updating}}" bind:press="findUser">查找</lab-button>
+      </view>
+      <view class="surface row gap" wx:if="{{candidate}}">
+        <text class="grow">{{candidate.name}}</text>
+        <text class="small muted" wx:if="{{candidate.moderator}}">已是管理员</text>
+        <lab-button wx:else compact variant="primary" data-id="{{candidate.id}}" data-enabled="{{true}}" disabled="{{updating}}" bind:press="updateAdmin">设为管理员</lab-button>
+      </view>
+      <text class="section-title">管理员</text>
+      <view wx:for="{{admins}}" wx:key="id" class="list-row row gap">
+        <text class="grow">{{item.name}}</text>
+        <text wx:if="{{item.system}}" class="small gold">初始化系统管理员</text>
+        <lab-chip wx:else interactive tone="danger" data-id="{{item.id}}" data-enabled="{{false}}" disabled="{{updating}}" bind:press="updateAdmin">移除</lab-chip>
+      </view>
+      <lab-button wx:if="{{system}}" loading="{{seeding}}" disabled="{{seeded}}" bind:press="seedRecipes">{{seeded ? '内置配方已同步' : '同步内置配方'}}</lab-button>
+    </block>
+    <block wx:elif="{{mode === 'messages'}}">
+      <lab-button variant="primary" bind:press="openMessage">新建系统消息</lab-button>
+      <lab-list-item wx:for="{{messages}}" wx:key="id" divided label="{{item.title}}" description="{{item.time + ' · ' + item.summary}}" data-id="{{item.id}}" bind:press="openMessage" />
+      <text class="muted" wx:if="{{!messages.length && !loading && !loadError}}">暂无系统消息</text>
+      <lab-button wx:if="{{hasMore}}" loading="{{loading}}" bind:press="moreMessages">加载更多</lab-button>
+    </block>
+    <block wx:else>
+      <view class="stack">
+        <text class="subheading">标题</text>
+        <input class="field" maxlength="60" placeholder="请输入标题" value="{{messageTitle}}" bindinput="inputTitle" disabled="{{saving || loading}}" />
+      </view>
+      <view class="stack">
+        <text class="subheading">封面图片</text>
+        <lab-image wx:if="{{cover}}" src="{{coverUrl || cover}}" mode="aspectFill" class="admin-cover" />
+        <lab-button data-cover="{{true}}" disabled="{{saving || uploading || loading}}" bind:press="attachImage">{{cover ? '更换封面' : '上传封面'}}</lab-button>
+      </view>
+      <view class="stack">
+        <text class="subheading">内容</text>
+        <view class="row wrap small-gap">
+          <lab-chip interactive compact data-format="bold" disabled="{{!editorReady || saving}}" bind:press="toggleFormat">加粗</lab-chip>
+          <lab-chip interactive compact data-format="italic" disabled="{{!editorReady || saving}}" bind:press="toggleFormat">斜体</lab-chip>
+          <lab-chip interactive compact data-format="underline" disabled="{{!editorReady || saving}}" bind:press="toggleFormat">下划线</lab-chip>
+          <lab-chip interactive compact disabled="{{!editorReady || uploading || saving}}" bind:press="attachImage">插入图片</lab-chip>
+        </view>
+        <editor id="system-editor" class="system-editor" placeholder="输入系统消息正文" read-only="{{saving || loading}}" bindready="editorReady" />
+      </view>
+      <lab-button variant="primary" loading="{{saving}}" disabled="{{!editorReady || uploading}}" bind:press="saveMessage">{{messageId ? '保存修改' : '发布系统消息'}}</lab-button>
+    </block>
+    <lab-button wx:if="{{loadError}}" bind:press="load">重新加载</lab-button>
+  </view>
+  <view class="page empty" wx:elif="{{!loading}}">
+    <lab-button wx:if="{{loadError}}" bind:press="load">重新加载</lab-button>
+    <text wx:else class="muted">当前账号没有管理员权限</text>
+  </view>
+</block>
+<error-banner id="error-banner" />

@@ -1,7 +1,26 @@
-.profile-head { margin: 21rpx 0 36rpx; gap: 28rpx; }
+.profile-head { margin: 21rpx 0 36rpx; gap: var(--space-12); }
 .profile-avatar { width: 116rpx; height: 116rpx; font-size: 34rpx; }
-.profile-link { text-align: left; width: 100%; margin-top: 25rpx; }
+.avatar-trigger { position: relative; overflow: hidden; }
+.profile-avatar-image { position: absolute; inset: 0; }
+.nickname-trigger { width: 100%; min-height: var(--tap-target); justify-content: flex-start; gap: var(--space-8); font-size: 34rpx; font-weight: 600; }
+.nickname-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nickname-pencil { flex-shrink: 0; width: 28rpx; height: 28rpx; }
+.profile-signout { flex-shrink: 0; }
+.profile-link { margin-top: 25rpx; }
 .profile-cards { display: grid; grid-template-columns: 1fr 1fr; margin-top: 25rpx; }
 .profile-cards button { display: flex; flex-direction: column; align-items: flex-start; text-align: left; min-height: 165rpx; }
 .profile-cards button + button { padding-left: 32rpx; border-left: 1rpx solid var(--line); }
 .profile-cards lab-icon { color: var(--gold); margin-bottom: 13rpx; }
+
+.nickname-mask { position: fixed; z-index: 19; inset: 0; background: rgba(0, 0, 0, .55); }
+.nickname-sheet {
+  position: fixed; z-index: 20; left: 0; right: 0;
+  padding: var(--space-12) var(--space-24) calc(var(--space-24) + var(--safe-bottom));
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--surface);
+}
+.nickname-sheet.keyboard-open { padding-bottom: var(--space-24); }
+.nickname-header { margin-bottom: var(--space-12); }
+.nickname-close { width: var(--tap-target); height: var(--tap-target); margin-right: calc(-1 * var(--space-8)); color: var(--secondary); }
+.nickname-input { background: var(--raised); }
+.nickname-error { margin-top: var(--space-8); }
+.nickname-save { display: block; width: 100%; margin-top: var(--space-16); }

@@ -2,7 +2,7 @@
 .feed-tabs { margin-top: var(--space-16); }
 .feed { padding: 13rpx 0 var(--space-32); border-bottom: 1rpx solid var(--line); }
 .feed + .feed { padding-top: 32rpx; }
-.feed-author { justify-content: flex-start; text-align: left; margin-bottom: 18rpx; }
+.feed-author { margin-bottom: 18rpx; --list-item-block-padding: 0px; }
 .feed-cover { width: 100%; margin-bottom: 37rpx; }
 .feed-frame { width: 100%; }
 .feed-pill { position: absolute; top: 22rpx; left: 22rpx; }

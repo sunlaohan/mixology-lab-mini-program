@@ -5,3 +5,16 @@
 .card-title { margin-top: 14rpx; font-size: 27rpx; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .english { font-size: 19rpx; color: var(--muted); line-height: 1.4; }
 .card-meta { color: var(--secondary); font-size: 19rpx; margin-top: 8rpx; }
+.discovery-card { position: relative; min-width: 0; }
+.truncate { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.home-level { position: absolute; top: 29rpx; left: 29rpx; }
+.save-recipe { position: absolute; top: 14rpx; right: 14rpx; width: var(--tap-target); height: var(--tap-target); isolation: isolate; }
+.save-recipe::before { content: ''; position: absolute; z-index: -1; top: 50%; left: 50%; width: 52rpx; height: 52rpx; transform: translate(-50%, -50%); border-radius: 50%; background: rgba(36,36,36,.7); transition: background-color var(--motion-quick); }
+.save-recipe.saved::before { background: #9b6429; }
+.save-recipe lab-icon { transition: transform var(--motion-standard) var(--motion-ease-out); }
+.save-recipe.saved lab-icon { transform: scale(1.1); }
+.discovery-title { margin-top: 8rpx; font: 400 29rpx/1.4 var(--display-font); }
+.discovery-english { margin-top: 2rpx; color: var(--gold); font: 13rpx/1.5 monospace; }
+.discovery-flavor { margin-top: 13rpx; color: var(--muted); font-size: 19rpx; }
+.recipe-stats { margin-top: 12rpx; color: var(--muted); font: 14rpx monospace; }
+.recipe-stats .stat { gap: 6rpx; }

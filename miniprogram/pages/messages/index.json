@@ -1,1 +1,4 @@
-{}
+{
+  "enablePullDownRefresh": true,
+  "usingComponents": { "message-row": "/components/message-row/index" }
+}

@@ -1,0 +1,34 @@
+.panel-scrim, .panel-surface { position: fixed; }
+.panel-scrim {
+  inset: 0;
+  z-index: 19;
+  background: var(--panel-scrim, rgba(0,0,0,.48));
+  animation: panel-fade-in var(--motion-standard, 240ms) ease-out both;
+}
+.panel-scrim.light { background: rgba(0,0,0,.08); }
+.panel-scrim.closing { animation: panel-fade-out var(--motion-exit, 200ms) ease-in both; }
+.panel-surface { z-index: 20; }
+.panel-surface.sheet {
+  inset: auto 0 0;
+  animation: panel-sheet-in var(--motion-panel, 300ms) var(--motion-ease-out, ease-out) both;
+}
+.panel-surface.popover {
+  transform-origin: center bottom;
+  animation: panel-popover-in var(--motion-quick, 160ms) var(--motion-ease-out, ease-out) both;
+}
+.panel-surface.closing { pointer-events: none; }
+.panel-surface.sheet.closing { animation: panel-sheet-out var(--motion-exit, 200ms) ease-in both; }
+.panel-surface.popover.closing { animation: panel-popover-out var(--motion-quick, 160ms) ease-in both; }
+
+@keyframes panel-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes panel-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes panel-sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes panel-sheet-out { from { transform: translateY(0); } to { transform: translateY(100%); } }
+@keyframes panel-popover-in {
+  from { transform: translate(-50%, 12rpx) scale(.96); opacity: 0; }
+  to { transform: translate(-50%, 0) scale(1); opacity: 1; }
+}
+@keyframes panel-popover-out {
+  from { transform: translate(-50%, 0) scale(1); opacity: 1; }
+  to { transform: translate(-50%, 8rpx) scale(.97); opacity: 0; }
+}

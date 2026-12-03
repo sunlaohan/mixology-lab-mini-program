@@ -1,3 +1,5 @@
+const discovery = require('./discovery');
+
 const BASES = ['金酒', '朗姆', '伏特加', '龙舌兰', '威士忌', '白兰地', '利口酒', '其他', '无基酒'];
 const TASTES = ['清爽', '酸', '甜', '苦', '果香', '草本', '气泡'];
 const LEVELS = ['新手', '进阶', '熟练'];
@@ -26,7 +28,7 @@ const step = (id, title, description, uses = [], seconds = 0) => ({ id, title, d
 const use = (id, quantity) => ({ id, quantity });
 
 const authors = {
-  official: { id: 'official', name: '实验室配方', avatar: '调', bio: '调酒实验室编辑团队的入门配方。' },
+  official: { id: 'official', name: '调酒实验室', avatar: '调', bio: '调酒实验室编辑团队的入门配方。' },
   alan: { id: 'alan', name: '阿岚', avatar: '岚', bio: '把风味记下来，把灵感分享出去。\n喜欢经典配方，也喜欢一点小变化。', followers: 268, following: 83 },
   lin: { id: 'lin', name: '林间', avatar: '林', tone: 'clay', bio: '周末在家调一杯，记录每次尝试。', followers: 76, following: 34 },
   wheat: { id: 'wheat', name: '小麦', avatar: '麦', tone: 'blue', bio: '喜欢果香和气泡。', followers: 48, following: 21 }
@@ -95,7 +97,8 @@ const recipes = [
       step('stir', '混合西柚汁和蜂蜜', '把西柚汁与蜂蜜倒入杯中，搅拌至蜂蜜散开。', [use('juice', 50), use('honey', 10)], 10),
       step('finish', '加冰与苏打水', '加入冰块，再用苏打水补满。', [use('ice'), use('soda', 80)])
     ]
-  }
+  },
+  ...discovery.recipes
 ];
 
 const notifications = [

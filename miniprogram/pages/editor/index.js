@@ -1,9 +1,11 @@
+const { showError, clearError } = require('../../utils/feedback');
 const nav = require('../../utils/nav');
 const store = require('../../utils/store');
 const catalog = require('../../utils/catalog');
 const draftUtil = require('../../utils/draft');
 const media = require('../../utils/media');
 const cloud = require('../../utils/cloud');
+const { withLoading, clearLoading } = require('../../utils/loading');
 
 const parts = ['基本信息', '材料工具', '制作步骤'];
 const titles = ['编辑配方', '编辑材料与工具', '编辑制作步骤'];
@@ -11,30 +13,34 @@ const titles = ['编辑配方', '编辑材料与工具', '编辑制作步骤'];
 Page({
   data: {
     allowed: false, part: 0, title: titles[0], parts, bases: catalog.BASES, tastes: [], levels: catalog.LEVELS, units: draftUtil.units,
-    draft: null, review: false, savedLabel: '本机已保存', toolsText: '', stepsView: [], expanded: '', error: ''
+    draft: null, review: false, savedLabel: '本机已保存', toolsText: '', stepsView: [], expanded: ''
   },
   onLoad(options) {
     if (!nav.admit(this, options)) return;
+    this.draftOptions = options;
     this.setData({ allowed: true });
     nav.requireLogin(() => this.loadDraft(options));
   },
-  onHide() { this.flush(); },
-  onUnload() { this.flush(); },
+  onHide() { clearLoading(this); this.flush(); },
+  onUnload() { clearLoading(this); this.flush(); },
   onShow() { if (this.draft?.status === 'pending') this.refreshReview(); },
+  retryDraft() { nav.requireLogin(() => this.loadDraft(this.draftOptions)); },
   async loadDraft(options) {
+    this.setData({ draftLoadFailed: false });
     const state = store.read();
     const existing = options.id ? state.drafts.find(item => item.id === options.id) : state.drafts.find(item => options.recipeId && item.recipeId === options.recipeId);
     const status = options.recipeId ? store.cloudStatus(options.recipeId)?.status : '';
     if (existing && !(existing.status === 'pending' && (status === 'approved' || status === 'removed'))) this.draft = store.clone(existing);
     else if (options.recipeId) {
       try {
-        const { recipe } = await cloud.call('ownerRecipe', { id: options.recipeId });
+        const { recipe } = await withLoading('正在加载配方', () =>
+          cloud.call('ownerRecipe', { id: options.recipeId }), { mask: false });
         this.draft = draftUtil.create(recipe);
         if (existing) this.draft.id = existing.id;
         this.persist();
       } catch (error) {
-        wx.showToast({ title: error.message || '暂时无法编辑此配方', icon: 'none' });
-        wx.navigateBack();
+        this.setData({ draftLoadFailed: true });
+        showError(error.message || '暂时无法编辑此配方', this);
         return;
       }
     } else {
@@ -54,12 +60,13 @@ Page({
       const result = await cloud.call('recipeStatus', { id: this.draft.recipeId });
       this.setData({ reviewStatus: result.status, reviewReason: result.reason });
     } catch (error) {
-      this.setData({ reviewReason: '暂时无法刷新审核状态' });
+      showError('暂时无法刷新审核状态', this);
     }
   },
   renderDraft() {
     this.setData({
       draft: this.draft, review: this.draft.status === 'pending', stepsView: draftUtil.viewOf(this.draft),
+      directPublish: store.isModerator() && (!this.draft.recipeId || this.draft.official),
       tastes: catalog.TASTES.map(value => ({ value, selected: this.draft.tastes.includes(value) }))
     });
   },
@@ -80,7 +87,8 @@ Page({
   },
   change(render = true) {
     this.dirty = true;
-    this.setData({ savedLabel: '正在保存…', error: '' });
+    clearError(this);
+    this.setData({ savedLabel: '正在保存…' });
     if (render) this.renderDraft();
     clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => this.persist(), 2000);
@@ -106,7 +114,7 @@ Page({
     const { value } = event.currentTarget.dataset;
     if (this.draft.tastes.includes(value)) this.draft.tastes = this.draft.tastes.filter(item => item !== value);
     else if (this.draft.tastes.length < 3) this.draft.tastes.push(value);
-    else return wx.showToast({ title: '最多选择 3 种口味', icon: 'none' });
+    else return showError('最多选择 3 种口味', this);
     this.change();
   },
   cover() { media.chooseImage(cover => { this.draft.cover = cover; this.change(); }); },
@@ -211,7 +219,7 @@ Page({
     const error = draftUtil.validate(this.draft, preview);
     if (!error) return true;
     this.selectPart(error.part);
-    this.setData({ error: error.text });
+    showError(error.text, this);
     return false;
   },
   preview() {
@@ -224,7 +232,11 @@ Page({
     clearTimeout(this.saveTimer);
     this.setData({ submitting: true });
     try {
-      const result = await cloud.call('submitRecipe', { draft: this.draft });
+      if (this.data.directPublish) {
+        await this.publishOfficial();
+        return;
+      }
+      const result = await withLoading('正在提交审核', () => cloud.call('submitRecipe', { draft: this.draft }));
       this.draft.recipeId = result.id;
       this.draft.status = 'pending';
       this.persist();
@@ -233,19 +245,40 @@ Page({
       this.selectPart(2);
     } catch (error) {
       this.persist();
-      this.setData({ error: error.message || '暂时无法提交审核' });
+      showError(error.message || (this.data.directPublish ? '暂时无法发布配方' : '暂时无法提交审核'), this);
     } finally { this.setData({ submitting: false }); }
   },
+  async publishOfficial() {
+    const choice = await new Promise(resolve => wx.showModal({
+      title: '发布官方配方？', content: '配方将以调酒实验室名义发布到社区，并通过系统公告通知所有用户。',
+      confirmText: '发布', success: result => resolve(result.confirm), fail: () => resolve(false)
+    }));
+    if (!choice) {
+      if (this.dirty) this.persist();
+      return;
+    }
+    const { id } = await withLoading('正在发布配方', () => cloud.call('publishOfficialRecipe', { draft: this.draft, announce: true }));
+    const draftId = this.draft.id;
+    this.dirty = false;
+    this.draft = null;
+    try { store.write({ drafts: store.read().drafts.filter(item => item.id !== draftId) }); }
+    catch { showError('配方已发布，本机草稿暂未清除', this); }
+    store.refreshCatalog(true).catch(() => {});
+    wx.redirectTo({ url: `/pages/recipe/index?id=${encodeURIComponent(id)}` });
+  },
   withdraw() {
+    if (this.data.withdrawing) return;
     wx.showModal({
       title: '撤回这个审核版本？', content: '撤回后可以继续修改并提交。',
       confirmText: '撤回',
       success: async result => {
-        if (!result.confirm) return;
+        if (!result.confirm || this.data.withdrawing) return;
+        this.setData({ withdrawing: true });
         try {
-          await cloud.call('withdrawRecipe', { id: this.draft.recipeId });
+          await withLoading('正在撤回审核', () => cloud.call('withdrawRecipe', { id: this.draft.recipeId }));
           this.reopenDraft();
-        } catch (error) { wx.showToast({ title: error.message || '撤回失败', icon: 'none' }); }
+        } catch (error) { showError(error.message || '撤回失败', this); }
+        finally { this.setData({ withdrawing: false }); }
       }
     });
   },

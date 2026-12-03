@@ -1,7 +1,9 @@
+const { showError } = require('../../utils/feedback');
 const nav = require('../../utils/nav');
 const store = require('../../utils/store');
 const catalog = require('../../utils/catalog');
 const cloud = require('../../utils/cloud');
+const { withLoading, clearLoading } = require('../../utils/loading');
 
 const titles = { favorites: '我的收藏', records: '制作记录', record: '制作过程记录', manage: '配方管理', review: '内容审核' };
 const tabs = [{ id: 'public', name: '已发布' }, { id: 'drafts', name: '草稿与审核' }, { id: 'hidden', name: '已下架' }];
@@ -16,8 +18,21 @@ Page({
   onShow() {
     if (!this.data.allowed) return;
     this.refresh();
-    if (this.data.mode === 'review') this.loadQueue();
-    if (this.data.mode === 'manage') store.refreshMyRecipes().then(() => this.refresh()).catch(() => {});
+    if (this.data.mode === 'record' && this.data.loggedIn && !this.data.record) showError('这条记录暂时无法查看', this);
+    if (this.data.mode === 'review') this.showQueue();
+    if (this.data.mode === 'manage') this.loadRecipes();
+  },
+  onHide() { clearLoading(this); },
+  onUnload() { clearLoading(this); },
+  async loadRecipes() {
+    if (!store.accountId() || this.data.loadingRecipes) return;
+    this.setData({ loadingRecipes: true });
+    try {
+      await withLoading('正在加载我的配方', () => store.refreshMyRecipes(), { mask: false });
+      this.refresh();
+    } catch (error) {
+      showError('暂时无法刷新配方', this);
+    } finally { this.setData({ loadingRecipes: false }); }
   },
   refresh() {
     const state = store.read();
@@ -47,12 +62,25 @@ Page({
     this.setData({ loggedIn: true, items, hiddenFavorites, record, canRedo: record ? !!store.recipeById(record.recipe.id) : false });
   },
   login() { nav.requireLogin(() => this.onShow()); },
+  async showQueue() {
+    if (this.data.loadingQueue) return;
+    this.setData({ loadingQueue: true });
+    try { await withLoading('正在加载审核队列', () => this.loadQueue(), { mask: false }); }
+    finally { this.setData({ loadingQueue: false }); }
+  },
   async loadQueue() {
-    if (!store.isModerator()) { this.setData({ reviewError: '当前账号没有审核权限', queue: [] }); return; }
+    if (!store.isModerator()) {
+      this.setData({ reviewError: true, queue: [] });
+      showError('当前账号没有审核权限', this);
+      return;
+    }
     try {
       const result = await cloud.call('reviewQueue');
-      this.setData({ reviewError: '', queue: result.entries });
-    } catch (error) { this.setData({ reviewError: error.message || '暂时无法加载审核队列' }); }
+      this.setData({ reviewError: false, queue: result.entries });
+    } catch (error) {
+      this.setData({ reviewError: true });
+      showError(error.message || '暂时无法加载审核队列', this);
+    }
   },
   reviewDecision(event) {
     const { id, kind, approve } = event.currentTarget.dataset;
@@ -64,9 +92,11 @@ Page({
         if (!result.confirm || this.reviewing) return;
         this.reviewing = true;
         try {
-          await cloud.call('review', { id, kind, approve, reason: result.content || '' });
-          await this.loadQueue();
-        } catch (error) { wx.showToast({ title: error.message || '审核操作失败', icon: 'none' }); }
+          await withLoading('正在提交审核结果', async () => {
+            await cloud.call('review', { id, kind, approve, reason: result.content || '' });
+            await this.loadQueue();
+          });
+        } catch (error) { showError(error.message || '审核操作失败', this); }
         finally { this.reviewing = false; }
       }
     });
@@ -103,13 +133,17 @@ Page({
           title: '下架这份配方？', content: '下架后将从公共列表移除。你仍可编辑并重新提交。',
           confirmText: '下架',
           success: async answer => {
-            if (!answer.confirm) return;
+            if (!answer.confirm || this.updatingRecipe) return;
+            this.updatingRecipe = true;
             try {
-              await cloud.call('hideRecipe', { id });
-              await store.refreshMyRecipes();
-              await store.refreshCatalog(true);
+              await withLoading('正在下架配方', async () => {
+                await cloud.call('hideRecipe', { id });
+                await store.refreshMyRecipes();
+                await store.refreshCatalog(true);
+              });
               this.refresh();
-            } catch (error) { wx.showToast({ title: error.message || '下架失败', icon: 'none' }); }
+            } catch (error) { showError(error.message || '下架失败', this); }
+            finally { this.updatingRecipe = false; }
           }
         });
       }
@@ -120,12 +154,14 @@ Page({
       title, content: '删除后，这条内容会从你的列表中移除。',
       confirmText: '删除',
       success: async result => {
-        if (!result.confirm) return;
+        if (!result.confirm || this.updatingRecipe) return;
         const state = store.read();
         const update = { [key]: state[key].filter(item => item.id !== id) };
         if (key === 'published') {
-          try { await cloud.call('hideRecipe', { id, remove: true }); }
-          catch (error) { wx.showToast({ title: error.message || '删除失败', icon: 'none' }); return; }
+          this.updatingRecipe = true;
+          try { await withLoading('正在删除配方', () => cloud.call('hideRecipe', { id, remove: true })); }
+          catch (error) { showError(error.message || '删除失败', this); return; }
+          finally { this.updatingRecipe = false; }
           update.drafts = state.drafts.filter(item => item.recipeId !== id);
           store.refreshCatalog(true).catch(() => {});
         }

@@ -39,8 +39,8 @@
     <view wx:if="{{step.seconds}}" class="row gap surface timer">
       <view class="gold"><lab-icon name="time" /></view>
       <text class="grow digits">{{digits}}</text>
-      <lab-chip interactive wx:if="{{timerReset}}" class="chip-host" bind:press="resetTimer">重置</lab-chip>
-      <lab-chip interactive tone="raised" bind:press="toggleTimer">{{timerLabel}}</lab-chip>
+      <lab-chip interactive appearance="button" wx:if="{{timerReset}}" class="chip-host" bind:press="resetTimer">重置</lab-chip>
+      <lab-chip interactive appearance="button" tone="raised" class="timer-toggle" bind:press="toggleTimer">{{timerLabel}}</lab-chip>
     </view>
     <view class="dock">
       <lab-button disabled="{{!index}}" bind:press="previous">上一步</lab-button>
@@ -54,7 +54,7 @@
     <lab-photo class="step-art" variant="result" src="{{resultPhoto}}" tone="{{recipe.art}}" />
     <text class="section-title section">{{recipe.name}}</text>
     <text class="small muted">{{servings}} 份 · 版本 {{recipe.version}} · {{record.trial ? '试做完成' : '制作已完成'}}</text>
-    <view class="notice section"><lab-icon name="check" /><view class="grow">{{record.trial ? '本次为草稿试做' : record.saved ? '已保存到本机制作记录' : '可以登录保存这次制作'}}</view></view>
+    <view class="notice section"><lab-icon name="check" /><view class="grow">{{record.trial ? '本次为草稿试做' : record.saved ? '已添加到制作记录' : '可以登录保存这次制作'}}</view></view>
     <view class="dock stacked">
       <lab-button variant="primary" wx:if="{{record.trial}}" class="primary" bind:press="goBack">返回草稿</lab-button>
       <lab-button variant="primary" wx:elif="{{record.saved}}" class="primary" bind:press="comments">写下制作心得</lab-button>
@@ -63,3 +63,5 @@
     </view>
   </view>
 </block>
+
+<error-banner id="error-banner" />

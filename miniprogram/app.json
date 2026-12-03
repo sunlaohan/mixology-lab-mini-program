@@ -10,19 +10,20 @@
     "pages/social/index",
     "pages/library/index",
     "pages/editor/index",
-    "pages/account/index"
+    "pages/account/index",
+    "pages/admin/index"
   ],
   "window": {
     "navigationStyle": "custom",
     "navigationBarTextStyle": "white",
-    "backgroundColor": "#111413",
+    "backgroundColor": "#000000",
     "backgroundTextStyle": "light"
   },
   "tabBar": {
     "custom": true,
-    "color": "#829087",
+    "color": "#8c8c8c",
     "selectedColor": "#e9b674",
-    "backgroundColor": "#171d19",
+    "backgroundColor": "#000000",
     "list": [
       {
         "pagePath": "pages/home/index",
@@ -50,7 +51,9 @@
     "lab-button": "/components/button/index",
     "lab-chip": "/components/chip/index",
     "lab-photo": "/components/photo/index",
-    "lab-notice": "/components/notice/index"
+    "lab-notice": "/components/notice/index",
+    "lab-list-item": "/components/list-item/index",
+    "error-banner": "/components/error-banner/index"
   },
   "sitemapLocation": "sitemap.json"
 }

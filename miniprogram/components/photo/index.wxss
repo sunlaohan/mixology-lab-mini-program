@@ -14,3 +14,5 @@
 .result { aspect-ratio: 354 / 246; border-radius: var(--radius-lg); }
 .thumb { aspect-ratio: 1; height: 100%; border-radius: var(--radius-sm); }
 .editor { aspect-ratio: 354 / 150; }
+.home-banner { aspect-ratio: var(--banner-ratio, 382 / 214); border-radius: var(--radius-photo); }
+.home-card { aspect-ratio: 184 / 208; border-radius: var(--radius-photo); }

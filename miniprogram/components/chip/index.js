@@ -5,7 +5,8 @@ Component({
     interactive: Boolean,
     disabled: Boolean,
     compact: Boolean,
-    tone: String
+    tone: String,
+    appearance: String
   },
   methods: {
     press() {

@@ -2,29 +2,57 @@
   <lab-nav />
   <view class="page with-tabs">
     <view wx:if="{{loggedIn}}" class="row gap profile-head">
-      <lab-image wx:if="{{profile.avatar}}" class="avatar profile-avatar" src="{{profile.avatar}}" mode="aspectFill" />
-      <view wx:else class="avatar clay profile-avatar">{{profile.initial}}</view>
-      <view class="grow"><text class="section-title">你好，{{profile.name}}</text><text class="small muted">{{profile.bio}}</text></view>
+      <button class="native-button avatar clay profile-avatar avatar-trigger" bindtap="changeAvatar"
+        disabled="{{avatarBusy || signingOut}}" aria-label="更换头像">
+        <text aria-hidden="true">{{profile.initial}}</text>
+        <lab-image wx:if="{{profile.avatar}}" class="profile-avatar-image" src="{{profile.avatar}}" mode="aspectFill" aria-hidden="true" />
+      </button>
+      <view class="grow">
+        <button class="native-button nickname-trigger" bindtap="openNickname" aria-label="修改昵称，{{profile.name}}">
+          <text class="nickname-value">你好，{{profile.name}}</text>
+          <image class="nickname-pencil" src="/assets/icons/edit.svg" mode="aspectFit" aria-hidden="true" />
+        </button>
+        <text wx:if="{{profile.bio}}" class="block small muted">{{profile.bio}}</text>
+      </view>
+      <lab-chip interactive appearance="button" tone="danger" class="profile-signout" disabled="{{signingOut}}" bind:press="signOut">退出登录</lab-chip>
     </view>
     <view wx:else class="row gap profile-head">
       <view class="avatar clay profile-avatar">调</view>
       <view class="grow"><text class="section-title">我的调酒实验室</text><text class="small muted">留住灵感，记下每一次尝试。</text></view>
-      <lab-chip interactive selected class="chip-host" bind:press="login">登录</lab-chip>
+      <lab-chip interactive appearance="button" selected class="chip-host" bind:press="login">登录</lab-chip>
     </view>
-    <button class="native-button surface row between profile-link" bindtap="author">
+    <lab-list-item surface class="profile-link" bind:press="author" aria-label="我的公开主页">
       <view><text class="subheading">我的公开主页</text><text class="small muted">{{loggedIn ? counts : '查看自己的公开配方和资料'}}</text></view>
-      <lab-icon name="next" />
-    </button>
+    </lab-list-item>
     <view class="surface profile-cards">
       <button class="native-button" data-path="library" data-mode="manage" bindtap="open"><lab-icon name="edit" /><text class="block">我的配方</text><text class="micro muted">发布、草稿与审核</text></button>
       <button class="native-button" data-path="library" data-mode="records" bindtap="open"><lab-icon name="book" /><text class="block">制作记录</text><text class="micro muted">留住每一次尝试</text></button>
     </view>
     <view class="section">
-      <button wx:if="{{moderator}}" class="native-button list-row" data-path="library" data-mode="review" bindtap="open"><text class="grow">内容审核</text><lab-icon name="next" /></button>
-      <button class="native-button list-row" data-path="library" data-mode="favorites" bindtap="open"><view class="grow"><text class="block">我的收藏</text><text class="micro muted">留下下一次想做的配方</text></view><lab-icon name="bookmark" /></button>
-      <button class="native-button list-row" data-path="library" data-mode="records" bindtap="open"><view class="grow"><text class="block">制作记录</text><text class="micro muted">回顾配方版本和制作过程</text></view><lab-icon name="time-muted" /></button>
-      <button class="native-button list-row" data-path="account" data-mode="settings" bindtap="open"><view class="grow"><text class="block">设置与隐私</text><text class="micro muted">账号、私信接收与个人信息</text></view><lab-icon name="settings" /></button>
-      <button class="native-button list-row" data-path="account" data-mode="help" bindtap="open"><view class="grow"><text class="block">帮助与反馈</text><text class="micro muted">让每一次体验都更清楚</text></view><lab-icon name="next" /></button>
+      <lab-list-item wx:if="{{moderator}}" divided label="内容审核" data-path="library" data-mode="review" bind:press="open" />
+      <lab-list-item wx:if="{{moderator}}" divided label="编辑管理员" data-path="admin" data-mode="admins" bind:press="open" />
+      <lab-list-item wx:if="{{moderator}}" divided label="编辑系统消息" data-path="admin" data-mode="messages" bind:press="open" />
+      <lab-list-item divided label="我的收藏" description="留下下一次想做的配方" data-path="library" data-mode="favorites" bind:press="open" />
+      <lab-list-item divided label="制作记录" description="回顾配方版本和制作过程" data-path="library" data-mode="records" bind:press="open" />
+      <lab-list-item divided label="设置与隐私" description="账号、私信接收与个人信息" data-path="account" data-mode="settings" bind:press="open" />
+      <lab-list-item divided label="帮助与反馈" description="让每一次体验都更清楚" data-path="account" data-mode="help" bind:press="open" />
     </view>
   </view>
+
+  <block wx:if="{{nicknamePanelOpen}}">
+    <view class="nickname-mask" bindtap="closeNickname" catchtouchmove="stopScroll" />
+    <view class="nickname-sheet {{keyboardHeight ? 'keyboard-open' : ''}}" style="bottom: {{keyboardHeight}}px;" role="dialog" aria-label="修改昵称">
+      <view class="row between nickname-header">
+        <text class="section-title">修改昵称</text>
+        <button class="native-button nickname-close" bindtap="closeNickname" aria-label="关闭"><lab-icon name="close" /></button>
+      </view>
+      <input class="field nickname-input" value="{{nicknameDraft}}" placeholder="输入昵称" maxlength="20" aria-label="昵称"
+        focus="{{nicknamePanelOpen}}" adjust-position="{{false}}" confirm-type="done"
+        bindinput="updateNickname" bindconfirm="saveNickname" bindkeyboardheightchange="updateKeyboardHeight" />
+      <text wx:if="{{nicknameError}}" class="block small danger nickname-error">{{nicknameError}}</text>
+      <lab-button variant="primary" class="nickname-save" bind:press="saveNickname">保存</lab-button>
+    </view>
+  </block>
 </block>
+
+<error-banner id="error-banner" />

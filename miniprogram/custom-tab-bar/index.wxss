@@ -1,5 +1,10 @@
-.tabs { position: fixed; z-index: 9; left: 0; right: 0; bottom: 0; padding: 10rpx 12rpx calc(12rpx + env(safe-area-inset-bottom)); display: flex; background: #171d19; border-top: 1rpx solid var(--line, #354039); }
-.tab { color: var(--muted, #829087); flex: 1; display: flex; flex-direction: column; gap: 5rpx; font-size: 19rpx; min-height: 62rpx; }
-.tab.selected { color: var(--gold, #e9b674); }
+.tabs { position: fixed; z-index: 9; left: 0; right: 0; bottom: 0; height: calc(134rpx + env(safe-area-inset-bottom)); padding: 15rpx 0 calc(22rpx + env(safe-area-inset-bottom)); display: flex; background: var(--tabs-bg, #000); border-top: 1rpx solid #111; }
+.tab { color: var(--muted, #8c8c8c); flex: 1; display: flex; flex-direction: column; gap: 8rpx; font-size: 17rpx; min-height: 82rpx; }
+.tab.selected { color: var(--tabs-active, #e9b674); }
 .indicator { position: relative; }
-.count { position: absolute; top: -3rpx; left: 24rpx; min-width: 28rpx; padding: 0 5rpx; height: 28rpx; line-height: 28rpx; border-radius: 15rpx; font-size: 16rpx; background: var(--gold, #e9b674); color: var(--bg, #111413); }
+.selected .indicator { animation: tab-select var(--motion-standard) var(--motion-ease-out) both; }
+@keyframes tab-select {
+  from { transform: translateY(4rpx) scale(.93); }
+  to { transform: translateY(0) scale(1); }
+}
+.count { position: absolute; top: -4rpx; left: 26rpx; min-width: 28rpx; padding: 0 5rpx; height: 28rpx; line-height: 28rpx; border-radius: 15rpx; font-size: 16rpx; background: var(--unread, #ff2b59); color: white; }

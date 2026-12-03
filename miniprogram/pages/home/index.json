@@ -1,1 +1,4 @@
-{"enablePullDownRefresh":true}
+{
+  "enablePullDownRefresh": true,
+  "usingComponents": { "lab-panel": "/components/panel/index" }
+}

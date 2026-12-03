@@ -1,49 +1,85 @@
 <block wx:if="{{allowed}}">
-  <lab-nav />
-  <view class="page with-tabs">
-    <text class="title">把灵感，调成一杯。</text>
-    <text class="lead">从第一份配方，到你自己的创作。</text>
-    <button class="native-button search-bar row gap" bindtap="search"><lab-icon name="search" size="{{31}}" /><text>搜索配方、基酒或材料</text></button>
+  <view class="home-backdrop"><image src="/assets/discovery/home-glow.jpg" mode="aspectFill" /></view>
+  <lab-nav class="home-nav {{scrolled ? 'filled' : ''}}" appearance="transparent" blank />
+  <view class="home with-tabs {{scrolled ? 'scrolled' : ''}}" style="--home-nav-height: {{navHeight}}px;">
+    <view class="intro">
+      <text class="display-heading">把灵感，调成一杯。</text>
+      <text class="intro-note">从第一份配方，到你自己的创作。</text>
+    </view>
+    <view class="home-search">
+      <button class="native-button row search-bar" bindtap="search">
+        <lab-icon name="home-search" /><text>搜索配方、基酒或材料</text>
+      </button>
+    </view>
 
-    <button wx:if="{{banner}}" class="native-button banner" bindtap="openBanner">
-      <lab-photo class="banner-frame" variant="banner" src="{{banner.displayCover}}">
-      <view class="banner-copy">
-        <text class="lang">FIRST MIX, YOUR WAY</text>
-        <text class="serif banner-title">一杯清爽
-从这里开始</text>
-        <text class="small muted">柑橘气泡 · 新手友好</text>
-        <view class="small gold row gap"><text>跟着做一杯</text><lab-icon name="banner-arrow" /></view>
-      </view>
-      </lab-photo>
-    </button>
-
-    <button wx:if="{{progress}}" class="native-button notice progress" bindtap="resume">
-      <lab-icon name="time" /><view class="grow">继续制作 · {{progress.recipe.name}}</view><lab-icon name="next" />
-    </button>
-
-    <view class="row between discovery">
-      <text class="section-title">发现配方</text>
-      <view class="row small-gap">
-        <lab-chip interactive selected="{{scope === '全部'}}" class="chip-host" data-value="全部" bind:press="setScope">全部</lab-chip>
-        <lab-chip interactive selected="{{scope === '我的'}}" class="chip-host" data-value="我的" bind:press="setScope">我的</lab-chip>
+    <view class="recommendations">
+      <swiper class="recommendation-swiper" circular interval="5500" duration="480" easing-function="easeInOutCubic"
+        autoplay="{{pageVisible && bannerInView && !filterOpen}}" bindchange="slideChanged">
+        <swiper-item wx:for="{{recommendations}}" wx:key="recipeId">
+          <button class="native-button recommendation" data-id="{{item.recipeId}}" bindtap="browseBanner" aria-label="{{item.name}}">
+            <lab-photo class="banner-frame" variant="home-banner" src="{{item.image}}">
+              <view class="banner-copy {{item.shade ? 'shaded' : ''}}" style="{{item.shade ? '--banner-shade:' + item.shade : ''}}">
+                <view class="banner-text {{index === activeSlide ? 'active' : ''}}">
+                  <text class="banner-kicker">{{item.english}} · 5 MIN</text>
+                  <text class="banner-title">{{item.name}}</text>
+                  <text class="banner-caption">TONIGHT'S SELECTION</text>
+                </view>
+              </view>
+            </lab-photo>
+          </button>
+        </swiper-item>
+      </swiper>
+      <view class="carousel-dots" aria-hidden="true">
+        <view wx:for="{{recommendations}}" wx:key="recipeId" class="carousel-dot {{index === activeSlide ? 'active' : ''}}" />
       </view>
     </view>
-    <view class="row between sort">
-      <view class="row sort-options">
-        <button class="native-button {{sort === '热门' ? 'gold' : ''}}" data-value="热门" bindtap="setSort">热门</button>
-        <button class="native-button {{sort === '最新' ? 'gold' : ''}}" data-value="最新" bindtap="setSort">最新</button>
-        <button class="native-button {{sort === '我的常做' ? 'gold' : ''}}" data-value="我的常做" bindtap="setSort">我的常做</button>
+
+    <lab-list-item wx:if="{{progress}}" surface class="progress" bind:press="resume" aria-label="{{'继续制作 · ' + progress.recipe.name}}">
+      <lab-icon name="time" /><text class="grow">继续制作 · {{progress.recipe.name}}</text>
+    </lab-list-item>
+
+    <view class="home-toolbar row">
+      <view class="scope-list row">
+        <lab-chip wx:for="{{scopes}}" wx:key="*this" class="scope-chip" appearance="tab" compact interactive
+          selected="{{scope === item}}" data-scope="{{item}}" bind:press="setScope">{{item}}</lab-chip>
       </view>
-      <button class="native-button row small-gap {{hasFilters ? 'gold' : ''}}" bindtap="filter"><lab-icon name="filter" size="{{30}}" /><text>筛选</text></button>
+      <button class="native-button filter-toggle {{hasFilters ? 'gold' : ''}}" bindtap="openFilters" aria-label="筛选配方">
+        <lab-icon name="home-filter" /><text>筛选</text>
+      </button>
     </view>
-    <view wx:if="{{items.length}}" class="grid">
-      <recipe-card wx:for="{{items}}" wx:key="id" recipe="{{item}}" />
+
+    <view wx:if="{{items.length}}" class="discovery-grid grid">
+      <recipe-card wx:for="{{items}}" wx:key="id" recipe="{{item}}" discovery saved="{{item.saved}}" bind:favorite="favorite" />
     </view>
     <view wx:else class="empty">
-      <view class="badge"><lab-icon name="glass" size="{{50}}" /></view>
-      <text class="subheading">{{hasFilters ? '还没找到这杯灵感' : '还没有已发布配方'}}</text>
+      <lab-icon name="glass" size="{{50}}" />
+      <text class="subheading">{{hasFilters ? '没有符合当前筛选的配方' : scope === '收藏夹' ? '还没有收藏' : scope === '点赞' ? '还没有点赞的配方' : '还没有已发布配方'}}</text>
       <lab-button wx:if="{{hasFilters}}" bind:press="clear">清除筛选</lab-button>
-      <lab-button wx:else bind:press="create">创建新配方</lab-button>
+      <lab-button wx:elif="{{scope === '我的'}}" bind:press="create">创建新配方</lab-button>
     </view>
   </view>
+
+  <lab-panel visible="{{filterOpen}}" label="筛选配方" bind:dismiss="closeFilters" bind:dismissed="filtersDismissed">
+    <view class="filter-sheet">
+      <view class="row between filter-header">
+        <text>找到合适的配方</text>
+        <button class="native-button close-filter" bindtap="closeFilters" aria-label="关闭"><lab-icon name="discovery-close" /></button>
+      </view>
+      <scroll-view scroll-y class="filter-options">
+        <view wx:for="{{filterGroups}}" wx:for-item="group" wx:key="key" class="filter-group">
+          <view><text>{{group.title}}</text><text class="filter-hint">可多选</text></view>
+          <view class="row wrap filter-pills">
+            <lab-chip wx:for="{{group.options}}" wx:key="value" class="filter-option {{group.key}}" appearance="outline" compact interactive
+              selected="{{item.selected}}" data-group="{{group.key}}" data-value="{{item.value}}" bind:press="chooseFilter">{{item.label}}</lab-chip>
+          </view>
+        </view>
+      </scroll-view>
+      <view class="row filter-actions">
+        <lab-button variant="outline" class="reset-filters" bind:press="resetFilters">重置</lab-button>
+        <lab-button variant="ink" class="grow" bind:press="applyFilters">查看配方</lab-button>
+      </view>
+    </view>
+  </lab-panel>
 </block>
+
+<error-banner id="error-banner" />

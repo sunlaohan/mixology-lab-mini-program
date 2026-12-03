@@ -1,12 +1,12 @@
 Component({
   options: { styleIsolation: 'apply-shared' },
   data: {
-    selected: 'home', unread: 0,
+    selected: 'home', unread: 0, hidden: false,
     items: [
-      { page: 'home', label: '调酒' },
-      { page: 'community', label: '品鉴室' },
-      { page: 'messages', label: '消息' },
-      { page: 'profile', label: '我的' }
+      { page: 'home', label: '调酒', icon: 'launch-tab-home', active: 'home-tab-selected' },
+      { page: 'community', label: '品鉴室', icon: 'home-tab-community', active: 'tab-community-selected' },
+      { page: 'messages', label: '消息', icon: 'home-tab-messages', active: 'launch-tab-messages-selected' },
+      { page: 'profile', label: '我的', icon: 'home-tab-profile', active: 'tab-profile-selected' }
     ]
   },
   methods: {

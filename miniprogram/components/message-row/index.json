@@ -1,0 +1,7 @@
+{
+  "component": true,
+  "usingComponents": {
+    "lab-image": "/components/cloud-image/index",
+    "lab-list-item": "/components/list-item/index"
+  }
+}

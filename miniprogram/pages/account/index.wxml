@@ -17,29 +17,101 @@
     <text class="section-title">暂时无法进入</text>
     <text class="paragraph">调酒实验室面向已年满 18 周岁的用户开放。</text>
   </view>
-  <view wx:elif="{{mode === 'login'}}" class="page entrance with-dock">
+  <view wx:elif="{{mode === 'login'}}" class="page auth-page">
     <text class="lang">mixolagy lab</text>
-    <text class="title serif entrance-title">让灵感和同好，
-在这里再次遇见。</text>
-    <text class="paragraph lead">收藏配方、保存制作记录，也分享自己的尝试。</text>
-    <view class="dock stacked">
-      <lab-button variant="primary" class="primary" loading="{{loggingIn}}" disabled="{{loggingIn}}" bind:press="signIn">微信登录</lab-button>
+    <text class="title serif auth-title">{{authTitle}}</text>
+
+    <view wx:if="{{authScreen === 'saveCode'}}" class="auth-form stack">
+      <text class="lead">新恢复码只显示这一次。请妥善保存，换微信后也可以用它找回账号。</text>
+      <view class="surface auth-recovery-value">
+        <text class="small muted">账号 {{accountName}}</text>
+        <text class="block recovery-value" selectable>{{recoveryCode}}</text>
+      </view>
+      <lab-button bind:press="copyRecovery">复制恢复码</lab-button>
+      <lab-button variant="primary" loading="{{loggingIn}}" bind:press="continueAfterCode">我已保存，继续</lab-button>
     </view>
-  </view>
-  <view wx:elif="{{mode === 'phone'}}" class="page with-dock">
-    <text class="title">验证手机号</text>
-    <text class="lead">{{maskedPhone || '授权使用微信绑定的手机号完成验证。'}}</text>
-    <view class="dock">
-      <button wx:if="{{loggedIn}}" class="native-button phone-verify" open-type="getPhoneNumber" bind:getphonenumber="bindPhone">{{maskedPhone ? '更新验证' : '授权微信手机号'}}</button>
-      <lab-button wx:else variant="primary" class="primary" data-mode="login" bind:press="open">微信登录</lab-button>
+
+    <view wx:else class="auth-form stack">
+      <view wx:if="{{authScreen === 'login' || authScreen === 'signup'}}">
+        <text wx:if="{{authScreen === 'signup'}}" class="subheading auth-label">账号</text>
+        <view class="field row auth-account-field">
+          <image wx:if="{{authScreen === 'login'}}" class="auth-account-icon" src="/assets/icons/home-tab-profile.svg" mode="aspectFit" aria-hidden="true" />
+          <input class="grow auth-account-input" maxlength="24" value="{{authUsername}}" data-field="authUsername" bindinput="authField"
+            disabled="{{loggingIn || fillingPhone}}" placeholder="{{authScreen === 'signup' ? '请输入账号' : '请输入账号或手机号'}}" aria-label="账号" />
+          <button class="native-button gold auth-phone-fill" open-type="getPhoneNumber" bindgetphonenumber="fillWechatPhone"
+            disabled="{{loggingIn || fillingPhone}}" aria-label="授权微信手机号并填写账号">
+            <text class="auth-phone-fill-label">{{fillingPhone ? '填写中…' : '快速填写'}}</text>
+          </button>
+        </view>
+      </view>
+
+      <block wx:if="{{authScreen === 'recover'}}">
+        <view class="row gap">
+          <lab-chip interactive selected="{{recoveryMethod === 'wechat'}}" class="grow" data-method="wechat" bind:press="chooseRecovery">当前微信</lab-chip>
+          <lab-chip interactive selected="{{recoveryMethod === 'code'}}" class="grow" data-method="code" bind:press="chooseRecovery">恢复码</lab-chip>
+        </view>
+        <view wx:if="{{recoveryName}}" class="surface auth-recovery-value">
+          <text class="small muted">你的账号</text>
+          <text class="block section-title" selectable>{{recoveryName}}</text>
+        </view>
+        <view wx:elif="{{recoveryMethod === 'code'}}">
+          <text class="subheading auth-label">恢复码</text>
+          <input class="field" maxlength="80" value="{{recoveryInput}}" data-field="recoveryInput" bindinput="authField" disabled="{{loggingIn}}" placeholder="粘贴注册时保存的恢复码" aria-label="恢复码" />
+        </view>
+        <text wx:else class="lead">可以用注册时的微信找回账号。</text>
+      </block>
+
+      <block wx:if="{{authScreen === 'change' || authScreen === 'code'}}">
+        <text wx:if="{{authScreen === 'code'}}" class="lead">生成新恢复码后，之前的恢复码会失效。</text>
+        <view>
+          <text class="subheading auth-label">当前密码</text>
+          <input class="field" password maxlength="64" value="{{currentPassword}}" data-field="currentPassword" bindinput="authField"
+            disabled="{{loggingIn}}" placeholder="请输入当前密码" aria-label="当前密码" />
+        </view>
+      </block>
+      <text wx:if="{{authScreen === 'reset'}}" class="lead">账号 {{recoveryName}}</text>
+
+      <view wx:if="{{authScreen !== 'recover' && authScreen !== 'code'}}" class="{{authScreen === 'login' ? 'auth-login-field' : ''}}">
+        <text wx:if="{{authScreen !== 'login'}}" class="subheading auth-label">{{authScreen === 'change' || authScreen === 'reset' ? '新密码' : '密码'}}</text>
+        <image wx:else class="auth-field-icon" src="/assets/icons/auth-lock.svg" mode="aspectFit" aria-hidden="true" />
+        <input class="field" password maxlength="64" value="{{password}}" data-field="password" bindinput="authField"
+          disabled="{{loggingIn}}" placeholder="{{authScreen === 'login' ? '请输入密码' : '8–64 个字符'}}" aria-label="密码" />
+      </view>
+      <view wx:if="{{authScreen === 'signup' || authScreen === 'reset' || authScreen === 'change'}}">
+        <text class="subheading auth-label">确认密码</text>
+        <input class="field" password maxlength="64" value="{{confirmPassword}}" data-field="confirmPassword" bindinput="authField"
+          disabled="{{loggingIn}}" placeholder="再次输入密码" aria-label="确认密码" />
+      </view>
+      <view wx:if="{{authScreen === 'signup'}}" class="row wrap small-gap auth-terms">
+        <button class="native-button row small-gap" bindtap="agreeRegistration" aria-label="同意使用条款和隐私保护指引"><view class="check {{agreed ? 'checked' : ''}}">✓</view><text>我已阅读并同意</text></button>
+        <button class="native-button gold" bindtap="showTerms">《使用条款》</button>
+        <button class="native-button gold" bindtap="showPrivacy">《隐私保护指引》</button>
+      </view>
+
+      <block wx:if="{{authScreen === 'recover' && recoveryName}}">
+        <lab-button variant="primary" class="reset-continue" bind:press="prepareReset">重设密码</lab-button>
+        <lab-button bind:press="backToLogin">用此账号登录</lab-button>
+      </block>
+      <lab-button wx:else variant="primary" class="primary {{authScreen === 'login' ? 'auth-login-submit' : ''}}" loading="{{loggingIn}}" disabled="{{fillingPhone}}" bind:press="submitAuth">
+        {{authScreen === 'signup' ? '创建账号' : authScreen === 'recover' ? '找回账号' : authScreen === 'code' ? '生成新恢复码' : authScreen === 'login' ? '登录' : '保存密码'}}
+      </lab-button>
+      <lab-button wx:if="{{authScreen === 'login'}}" class="wechat-sign-in" disabled="{{loggingIn || fillingPhone}}" bind:press="signIn">微信快速登录</lab-button>
+    </view>
+
+    <view class="auth-links row wrap between small-gap" wx:if="{{authScreen === 'login' || authScreen === 'signup' || authScreen === 'recover'}}">
+      <button wx:if="{{authScreen === 'login'}}" class="native-button gold" data-screen="signup" bindtap="openAuth">创建账号</button>
+      <button wx:else class="native-button gold" data-screen="login" bindtap="openAuth">返回登录</button>
+      <button wx:if="{{authScreen !== 'recover'}}" class="native-button gold" data-screen="recover" bindtap="openAuth">忘记账号或密码</button>
+    </view>
+    <view wx:if="{{authScreen === 'change' || authScreen === 'code'}}" class="auth-links row">
+      <button class="native-button gold" data-screen="recover" bindtap="openAuth">忘记当前密码</button>
     </view>
   </view>
   <view wx:elif="{{mode === 'settings'}}" class="page">
-    <button class="native-button list-row" data-mode="security" bindtap="open"><view class="grow"><text class="block">账号与安全</text><text class="small muted">手机号、设备和凭据</text></view><lab-icon name="lock" /></button>
-    <button class="native-button list-row" data-mode="privacy" bindtap="open"><view class="grow"><text class="block">谁可以私信我</text><text class="small muted">{{loggedIn ? privacy : '登录后设置'}}</text></view><lab-icon name="chat" /></button>
-    <button class="native-button list-row" data-mode="blocks" bindtap="open"><view class="grow"><text class="block">拉黑名单</text><text class="small muted">管理你不想看到的账号</text></view><lab-icon name="user" /></button>
-    <button class="native-button list-row" data-mode="help" bindtap="open"><view class="grow"><text class="block">帮助与反馈</text><text class="small muted">查看反馈和本机数据说明</text></view><lab-icon name="next" /></button>
-    <button wx:if="{{loggedIn}}" class="native-button list-row danger" bindtap="signOut">退出当前账号</button>
+    <lab-list-item divided label="账号与安全" description="登录密码和恢复码" data-mode="security" bind:press="open" />
+    <lab-list-item divided label="谁可以私信我" description="{{loggedIn ? privacy : '登录后设置'}}" data-mode="privacy" bind:press="open" />
+    <lab-list-item divided label="拉黑名单" description="管理你不想看到的账号" data-mode="blocks" bind:press="open" />
+    <lab-list-item divided label="帮助与反馈" description="查看反馈和本机数据说明" data-mode="help" bind:press="open" />
   </view>
   <view wx:elif="{{mode === 'privacy'}}" class="page">
     <text class="title">由你决定，和谁交流。</text>
@@ -51,16 +123,26 @@
     </view>
   </view>
   <view wx:elif="{{mode === 'security'}}" class="page">
-    <lab-notice><lab-icon name="info" /><text>当前使用微信身份登录。</text></lab-notice>
-    <button wx:if="{{loggedIn}}" class="native-button list-row between" data-mode="phone" bindtap="open">
-      <view><text class="block">手机号验证</text><text class="small muted">{{maskedPhone || '未验证'}}</text></view><lab-icon name="next" />
-    </button>
-    <lab-button wx:else variant="primary" class="section" data-mode="login" bind:press="open">微信登录</lab-button>
+    <lab-button wx:if="{{loggedIn && securityError}}" compact bind:press="loadSecurity">重新加载</lab-button>
+    <text wx:elif="{{loggedIn && !securityReady}}" class="small muted">正在读取账号信息…</text>
+    <view wx:if="{{loggedIn && securityReady && hasPassword}}" class="row between list-row">
+      <text>登录账号</text><text class="small muted" selectable>{{accountName}}</text>
+    </view>
+    <lab-list-item wx:if="{{loggedIn && securityReady && hasPassword}}" divided label="修改密码"
+      data-screen="change" bind:press="openAuth" />
+    <lab-list-item wx:if="{{loggedIn && securityReady && hasPassword}}" divided label="更新恢复码"
+      description="可用于在另一个微信下找回账号" data-screen="code" bind:press="openAuth" />
+    <lab-notice wx:if="{{loggedIn && securityReady && hasPassword && !canRecoverWithCurrentWechat}}"><text>你可以用注册时的微信或恢复码找回这个账号。</text></lab-notice>
+    <view wx:if="{{loggedIn && securityReady && !hasPassword}}" class="stack">
+      <lab-notice><text>你可以设置独立账号和密码，在其他微信上继续使用。</text></lab-notice>
+      <lab-button variant="primary" data-screen="signup" bind:press="openAuth">设置账号和密码</lab-button>
+    </view>
+    <lab-button wx:if="{{!loggedIn}}" variant="primary" data-mode="login" bind:press="open">登录调酒实验室</lab-button>
   </view>
   <view wx:elif="{{mode === 'blocks'}}" class="page">
     <view wx:if="{{loggedIn && blocks.length}}">
       <view wx:for="{{blocks}}" wx:key="id" class="list-row">
-        <view class="avatar">{{item.avatar}}</view><text class="grow">{{item.name}}</text><lab-chip interactive class="chip-host" data-id="{{item.id}}" bind:press="restore">解除拉黑</lab-chip>
+        <view class="avatar">{{item.avatar}}</view><text class="grow">{{item.name}}</text><lab-chip interactive appearance="button" class="chip-host" data-id="{{item.id}}" bind:press="restore">解除拉黑</lab-chip>
       </view>
     </view>
     <view wx:else class="empty"><text class="section-title">{{loggedIn ? '暂时没有拉黑的用户' : '登录后查看拉黑名单'}}</text><lab-button variant="primary" wx:if="{{!loggedIn}}" class="primary" data-mode="login" bind:press="open">登录调酒实验室</lab-button></view>
@@ -88,3 +170,5 @@
     <view class="dock"><lab-button variant="primary" class="primary" bind:press="saveReport">提交反馈</lab-button></view>
   </view>
 </block>
+
+<error-banner id="error-banner" />

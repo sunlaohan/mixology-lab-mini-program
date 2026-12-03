@@ -1,0 +1,23 @@
+<view class="message-row">
+  <view wx:if="{{swipe}}" class="row row-actions {{revealed ? 'revealed' : ''}}" aria-hidden="{{!revealed}}">
+    <button class="native-button mute" data-action="mute" bindtap="action">{{item.muted ? '取消免打扰' : '设免打扰'}}</button>
+    <button class="native-button hide" data-action="hide" bindtap="action">不显示</button>
+    <button class="native-button delete" data-action="delete" bindtap="action">删除</button>
+  </view>
+  <lab-list-item class="inbox-item {{revealed ? 'revealed' : ''}}" bind:press="open"
+    bindtouchstart="begin" bindtouchend="end" aria-label="{{item.title}}">
+    <lab-image wx:if="{{item.avatarImage}}" class="inbox-avatar" src="{{item.avatarImage}}" mode="aspectFill" />
+    <view wx:else class="message-placeholder inbox-avatar">{{item.initial}}</view>
+    <view class="grow inbox-body">
+      <view class="row between inbox-line">
+        <text class="inbox-title">{{item.title}}</text>
+        <text class="inbox-time">{{item.time}}</text>
+      </view>
+      <view class="row inbox-line">
+        <text class="grow inbox-summary">{{item.summary}}</text>
+        <text wx:if="{{item.unread && !item.muted}}" class="inbox-count">{{item.unread > 99 ? '99+' : item.unread}}</text>
+        <text wx:elif="{{item.unread && item.muted}}" class="quiet-dot" aria-label="有未读消息" />
+      </view>
+    </view>
+  </lab-list-item>
+</view>

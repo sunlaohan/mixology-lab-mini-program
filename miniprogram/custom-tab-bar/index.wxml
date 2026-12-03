@@ -1,7 +1,7 @@
-<view class="tabs">
-  <button wx:for="{{items}}" wx:key="page" class="native-button tab {{selected === item.page ? 'selected' : ''}}" data-page="{{item.page}}" bindtap="select" aria-label="{{item.label}}">
+<view wx:if="{{!hidden}}" class="tabs">
+  <button wx:for="{{items}}" wx:key="page" class="native-button motion-press tab {{selected === item.page ? 'selected' : ''}}" data-page="{{item.page}}" hover-class="button-pressed" hover-start-time="20" hover-stay-time="100" bindtap="select" aria-label="{{item.label}}">
     <view class="indicator">
-      <lab-icon name="{{'tab-' + item.page + (selected === item.page ? '-selected' : '')}}" />
+      <lab-icon name="{{selected === item.page ? item.active : item.icon}}" />
       <text class="count" wx:if="{{item.page === 'messages' && unread}}">{{unread > 99 ? '99+' : unread}}</text>
     </view>
     <text>{{item.label}}</text>

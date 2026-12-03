@@ -1,10 +1,10 @@
 :host { display: inline-flex; min-width: 0; vertical-align: middle; }
 .chip-target {
+  --button-disabled-opacity: .45;
   width: 100%;
   min-height: var(--tap-target);
   font-size: var(--font-small);
 }
-.chip-target[disabled] { background: transparent; opacity: .45; }
 .pill {
   width: 100%;
   min-height: 63rpx;
@@ -17,10 +17,18 @@
   color: var(--secondary);
   font-size: var(--font-small);
   white-space: nowrap;
+  transition: background-color var(--motion-quick), border-color var(--motion-quick), color var(--motion-quick);
 }
 .pill.selected { background: var(--gold-dim); color: var(--gold); }
 .pill.raised { background: var(--raised); }
 .pill.danger { color: var(--danger); }
-.chip-target.compact { min-height: 63rpx; }
+.pill.button { border-radius: var(--button-radius-compact); }
+.chip-target.compact { min-height: var(--tap-target); }
 .compact .pill, .pill.compact { padding-right: var(--space-8); padding-left: var(--space-8); }
-.chip-hover { opacity: .8; }
+.pill.tab { min-height: 63rpx; padding: 0 14rpx; background: transparent; border: 1rpx solid rgba(255,255,255,.14); color: var(--muted); font-size: 21rpx; }
+.pill.tab.selected { border-color: var(--gold); background: var(--gold); color: var(--ink); font-weight: 600; }
+.pill.paper { min-height: 60rpx; padding: 0 18rpx; background: var(--paper-soft); color: var(--ink); font-size: 22rpx; }
+.pill.paper.selected { background: var(--gold); }
+.pill.outline { min-height: 60rpx; min-width: var(--filter-chip-min, 60rpx); padding: 0 var(--filter-chip-padding, 17rpx); background: var(--paper); color: var(--ink-subtle); border: 1rpx solid var(--ink-faint); border-radius: var(--radius-control); font-size: 22rpx; }
+.pill.outline.selected { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.pill.image-tag { padding: 0 12rpx; min-height: 36rpx; background: rgba(36,36,36,.72); color: var(--paper); font-size: 15rpx; }

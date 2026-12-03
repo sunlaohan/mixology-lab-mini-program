@@ -1,0 +1,5 @@
+<view wx:if="{{message}}" class="error-banner {{exiting ? 'exiting' : ''}}" style="top: {{top}}px;" aria-role="alert">
+  <text class="error-symbol" aria-hidden="true">!</text>
+  <text class="error-message">{{message}}</text>
+  <button class="error-dismiss" bindtap="dismiss" aria-label="关闭提示">×</button>
+</view>

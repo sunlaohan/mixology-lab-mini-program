@@ -1,21 +1,22 @@
 .save-status { margin-top: 10rpx; }
 .editor-tabs { margin: 28rpx 0 35rpx; }
 
-.validation { margin-bottom: 28rpx; }
 .editor-field { margin-top: 15rpx; }
 .editor-cover { margin-top: 18rpx; width: 100%; }
 .cover-frame { width: 100%; }
 .cover-button { position: absolute; bottom: 13rpx; right: 13rpx; }
 .ingredient-list { display: flex; flex-direction: column; gap: 13rpx; margin-top: 17rpx; }
 .ingredient { display: grid; grid-template-columns: 1.45fr 1fr 42rpx; gap: 12rpx; }
-.ingredient .field { padding: 8rpx 15rpx; }
-.amount input { min-width: 0; padding-right: 12rpx; }
+.ingredient .field { padding: 0 15rpx; }
+.amount { min-width: 0; border: 0; box-shadow: inset 0 0 0 1rpx var(--line); }
+.amount input { height: var(--field-height); min-height: var(--field-height); padding-right: 12rpx; font-size: inherit; }
 .unit { color: var(--secondary); font-size: 23rpx; white-space: nowrap; }
 .add { padding-left: 0; justify-content: flex-start; }
 .steps { margin-top: 24rpx; }
-.step-head, .authorize { width: 100%; text-align: left; justify-content: flex-start; }
+.step-head { --list-item-block-padding: 0px; }
+.authorize { width: 100%; text-align: left; justify-content: flex-start; }
 .step-photo { margin-top: 15rpx; height: 200rpx; width: 100%; border-radius: 15rpx; }
-.allocation { width: 132rpx; min-height: 61rpx; padding: 8rpx 12rpx; }
+.allocation { width: 132rpx; padding: 0 12rpx; }
 .authorize { margin-top: 24rpx; }
 .review-summary { padding: 80rpx 0 25rpx; text-align: center; }
 .review-summary .badge { margin: 0 auto 38rpx; }

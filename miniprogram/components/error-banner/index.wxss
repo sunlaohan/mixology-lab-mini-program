@@ -1,0 +1,65 @@
+.error-banner {
+  position: fixed;
+  z-index: 2000;
+  left: var(--gutter, 30rpx);
+  right: var(--gutter, 30rpx);
+  display: flex;
+  align-items: center;
+  gap: var(--space-8, 15rpx);
+  padding: var(--space-4, 8rpx) var(--space-4, 8rpx) var(--space-4, 8rpx) var(--space-12, 22rpx);
+  border: 1px solid var(--error-line, #f6cbc5);
+  border-radius: var(--radius-sm, 22rpx);
+  color: var(--error-text, #6d241c);
+  background: var(--error-surface, #fff1ee);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, .16);
+  animation: error-banner-enter 220ms ease-out both;
+}
+
+.error-banner.exiting { animation: error-banner-exit 180ms ease-in both; }
+.error-symbol {
+  flex: 0 0 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--error-icon, #a83a30);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.error-message {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-4, 8rpx) 0;
+  font-size: max(14px, var(--font-body, 28rpx));
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.error-dismiss {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 var(--tap-target, 44px);
+  width: var(--tap-target, 44px);
+  height: var(--tap-target, 44px);
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.error-dismiss::after { border: 0; }
+
+@keyframes error-banner-enter {
+  from { transform: translateY(-24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes error-banner-exit {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(-24px); opacity: 0; }
+}

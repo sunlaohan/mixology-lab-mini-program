@@ -1,4 +1,19 @@
-<button class="native-button card {{featured ? 'large' : ''}}" bindtap="open" aria-label="{{recipe.name}}，{{recipe.level}}，{{recipe.time}}分钟">
+<view wx:if="{{discovery}}" class="discovery-card">
+  <button class="native-button card" bindtap="open" aria-label="{{recipe.name}}，{{recipe.level}}，{{recipe.time}}分钟">
+    <lab-photo class="card-art" variant="home-card" src="{{recipe.displayCover}}" tone="{{recipe.art}}" lazy>
+      <lab-chip class="home-level" compact appearance="image-tag">{{recipe.level}}</lab-chip>
+    </lab-photo>
+    <text class="discovery-title block truncate">{{recipe.name}}</text>
+    <text wx:if="{{recipe.english}}" class="discovery-english block truncate">{{recipe.english}}</text>
+    <text class="discovery-flavor block truncate">{{recipe.base}}{{recipe.flavor ? ' · ' + recipe.flavor : ''}}</text>
+    <view class="recipe-stats row between">
+      <view class="row stat"><lab-icon name="home-time" /><text>{{recipe.time}} min</text></view>
+      <view class="row stat"><lab-icon name="home-like" /><text>{{recipe.likeCount || 0}}</text></view>
+    </view>
+  </button>
+  <button class="native-button motion-press save-recipe {{saved ? 'saved' : ''}}" hover-class="button-pressed" hover-start-time="20" hover-stay-time="100" bindtap="favorite" aria-label="{{saved ? '取消收藏' : '收藏'}} {{recipe.name}}"><lab-icon name="home-save" /></button>
+</view>
+<button wx:else class="native-button card {{featured ? 'large' : ''}}" bindtap="open" aria-label="{{recipe.name}}，{{recipe.level}}，{{recipe.time}}分钟">
   <lab-photo class="card-art" variant="{{featured ? 'portrait' : 'card'}}" src="{{recipe.displayCover}}" tone="{{recipe.art}}" lazy>
     <lab-chip class="recipe-pill">{{recipe.level}} · {{recipe.time}} 分钟</lab-chip>
   </lab-photo>

@@ -2,13 +2,14 @@
 .hero-badge { position: absolute; top: 25rpx; left: 25rpx; }
 .english { margin-top: 45rpx; }
 .recipe-name { margin-top: 14rpx; }
-.creator { justify-content: flex-start; text-align: left; margin: 22rpx 0; }
+.creator { margin: 22rpx 0; --list-item-block-padding: 0px; }
 .creator .avatar { width: 59rpx; height: 59rpx; font-size: 22rpx; }
 .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12rpx; margin-top: 27rpx; }
 .metrics > view + view { padding-left: 22rpx; border-left: 1rpx solid var(--line); }
 .attributes { margin-top: 16rpx; }
 .servings { background: var(--surface); border-radius: 26rpx; font-size: 23rpx; }
-.servings button { width: 52rpx; height: 54rpx; font-size: 33rpx; border-radius: 26rpx; }
+.servings button { width: 52rpx; height: 54rpx; font-size: 33rpx; border-radius: var(--button-radius-compact); }
+.servings button.native-button[disabled] { background: transparent; opacity: .45; }
 .servings text { padding: 0 8rpx; }
 .dock .icon-btn { width: 50rpx; }
 .preview { margin-bottom: 18rpx; }

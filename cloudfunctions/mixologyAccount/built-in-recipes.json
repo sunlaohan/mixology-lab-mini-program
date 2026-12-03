@@ -1,0 +1,1423 @@
+[
+  {
+    "id": "citrus",
+    "name": "柑橘气泡",
+    "english": "CITRUS HIGHBALL",
+    "art": "citrus",
+    "intro": "明亮的柠檬香与细腻气泡，把第一杯做得清爽、简单。",
+    "base": "金酒",
+    "tastes": [
+      "清爽",
+      "果香",
+      "气泡"
+    ],
+    "level": "新手",
+    "active": 3,
+    "time": 5,
+    "version": "V1",
+    "popularity": 160,
+    "newest": 1,
+    "featured": true,
+    "ingredients": [
+      {
+        "id": "gin",
+        "name": "金酒",
+        "quantity": 30,
+        "unit": "mL",
+        "aliases": [
+          "gin",
+          "琴酒"
+        ]
+      },
+      {
+        "id": "lemon",
+        "name": "柠檬汁",
+        "quantity": 20,
+        "unit": "mL",
+        "aliases": [
+          "柠檬"
+        ]
+      },
+      {
+        "id": "syrup",
+        "name": "糖浆",
+        "quantity": 10,
+        "unit": "mL",
+        "aliases": []
+      },
+      {
+        "id": "soda",
+        "name": "苏打水",
+        "quantity": 60,
+        "unit": "mL",
+        "aliases": [
+          "气泡水"
+        ]
+      },
+      {
+        "id": "slice",
+        "name": "柠檬片",
+        "quantity": 1,
+        "unit": "片",
+        "aliases": []
+      },
+      {
+        "id": "ice",
+        "name": "冰块",
+        "quantity": null,
+        "unit": "适量",
+        "aliases": []
+      }
+    ],
+    "tools": [
+      "量杯",
+      "搅拌勺",
+      "高球杯"
+    ],
+    "displayCover": "/assets/cocktails/citrus-highball.jpg",
+    "steps": [
+      {
+        "id": "ice",
+        "title": "杯中加入适量冰块",
+        "description": "把高球杯放稳，加入足量冰块，让杯壁冷却。",
+        "uses": [
+          {
+            "id": "ice"
+          }
+        ],
+        "seconds": 0,
+        "displayImage": "/assets/cocktails/citrus-highball.jpg"
+      },
+      {
+        "id": "mix",
+        "title": "加入基酒、果汁与糖浆",
+        "description": "按用量倒入杯中。然后用搅拌勺轻轻搅拌，让风味均匀融合。",
+        "uses": [
+          {
+            "id": "gin",
+            "quantity": 30
+          },
+          {
+            "id": "lemon",
+            "quantity": 20
+          },
+          {
+            "id": "syrup",
+            "quantity": 10
+          }
+        ],
+        "seconds": 10,
+        "displayImage": "/assets/cocktails/citrus-pour.jpg"
+      },
+      {
+        "id": "soda",
+        "title": "加入苏打水，轻轻搅拌",
+        "description": "沿杯壁缓缓倒入苏打水，轻轻提拉搅拌勺两次，保留气泡。",
+        "uses": [
+          {
+            "id": "soda",
+            "quantity": 60
+          }
+        ],
+        "seconds": 0,
+        "displayImage": "/assets/cocktails/citrus-highball.jpg"
+      },
+      {
+        "id": "finish",
+        "title": "放上柠檬片装饰",
+        "description": "将柠檬片放到杯口或贴在杯壁，完成调饮。",
+        "uses": [
+          {
+            "id": "slice",
+            "quantity": 1
+          }
+        ],
+        "seconds": 0,
+        "displayImage": "/assets/cocktails/citrus-highball.jpg"
+      }
+    ]
+  },
+  {
+    "id": "negroni",
+    "name": "经典尼格罗尼",
+    "english": "NEGRONI",
+    "art": "amber",
+    "intro": "苦甜交织的经典结构，用相等比例找到风味平衡。",
+    "base": "金酒",
+    "tastes": [
+      "苦",
+      "草本",
+      "果香"
+    ],
+    "level": "新手",
+    "active": 3,
+    "time": 5,
+    "version": "V1",
+    "popularity": 153,
+    "newest": 2,
+    "featured": true,
+    "ingredients": [
+      {
+        "id": "gin",
+        "name": "金酒",
+        "quantity": 30,
+        "unit": "mL",
+        "aliases": []
+      },
+      {
+        "id": "bitters",
+        "name": "金巴利",
+        "quantity": 30,
+        "unit": "mL",
+        "aliases": []
+      },
+      {
+        "id": "vermouth",
+        "name": "甜味美思",
+        "quantity": 30,
+        "unit": "mL",
+        "aliases": []
+      },
+      {
+        "id": "peel",
+        "name": "橙皮",
+        "quantity": 1,
+        "unit": "片",
+        "aliases": []
+      },
+      {
+        "id": "ice",
+        "name": "冰块",
+        "quantity": null,
+        "unit": "适量",
+        "aliases": []
+      }
+    ],
+    "tools": [
+      "量杯",
+      "搅拌勺",
+      "古典杯"
+    ],
+    "displayCover": "/assets/cocktails/negroni.jpg",
+    "steps": [
+      {
+        "id": "ice",
+        "title": "准备冰杯",
+        "description": "在古典杯中放入大冰块，等杯壁稍微冷却。",
+        "uses": [
+          {
+            "id": "ice"
+          }
+        ],
+        "seconds": 0,
+        "displayImage": "/assets/cocktails/negroni.jpg"
+      },
+      {
+        "id": "stir",
+        "title": "加入三种酒并搅拌",
+        "description": "按用量倒入金酒、金巴利和甜味美思，缓慢搅拌降温。",
+        "uses": [
+          {
+            "id": "gin",
+            "quantity": 30
+          },
+          {
+            "id": "bitters",
+            "quantity": 30
+          },
+          {
+            "id": "vermouth",
+            "quantity": 30
+          }
+        ],
+        "seconds": 20,
+        "displayImage": "/assets/cocktails/negroni.jpg"
+      },
+      {
+        "id": "peel",
+        "title": "挤出橙皮香气",
+        "description": "将橙皮朝向杯口轻折，挤出香气后放入杯中。",
+        "uses": [
+          {
+            "id": "peel",
+            "quantity": 1
+          }
+        ],
+        "seconds": 0,
+        "displayImage": "/assets/cocktails/negroni.jpg"
+      }
+    ]
+  },
+  {
+    "id": "orange",
+    "name": "橙香尼格罗尼",
+    "english": "ORANGE NEGRONI",
+    "art": "amber",
+    "intro": "给周末一点橙色的灵感。橙皮香气衬托苦甜酒体。",
+    "base": "金酒",
+    "tastes": [
+      "苦",
+      "果香"
+    ],
+    "level": "进阶",
+    "active": 4,
+    "time": 5,
+    "version": "V1",
+    "popularity": 128,
+    "newest": 3,
+    "featured": true,
+    "ingredients": [
+      {
+        "id": "gin",
+        "name": "金酒",
+        "quantity": 25,
+        "unit": "mL",
+        "aliases": []
+      },
+      {
+        "id": "bitters",
+        "name": "金巴利",
+        "quantity": 25,
+        "unit": "mL",
+        "aliases": []
+      },
+      {
+        "id": "vermouth",
+        "name": "甜味美思",
+        "quantity": 25,
+        "unit": "mL",
+        "aliases": []
+      },
+      {
+        "id": "orange",
+        "name": "橙汁",
+        "quantity": 10,
+        "unit": "mL",
+        "aliases": []
+      },
+      {
+        "id": "peel",
+        "name": "橙皮",
+        "quantity": 1,
+        "unit": "片",
+        "aliases": []
+      },
+      {
+        "id": "ice",
+        "name": "冰块",
+        "quantity": null,
+        "unit": "适量",
+        "aliases": []
+      }
+    ],
+    "tools": [
+      "古典杯",
+      "量杯",
+      "搅拌勺"
+    ],
+    "displayCover": "/assets/cocktails/negroni.jpg",
+    "steps": [
+      {
+        "id": "ice",
+        "title": "用冰块降温",
+        "description": "将冰块放入古典杯中，稍作冰镇。",
+        "uses": [
+          {
+            "id": "ice"
+          }
+        ],
+        "seconds": 0,
+        "displayImage": "/assets/cocktails/negroni.jpg"
+      },
+      {
+        "id": "stir",
+        "title": "搅拌调和",
+        "description": "倒入金酒、金巴利、甜味美思和橙汁，搅拌到杯壁变冷。",
+        "uses": [
+          {
+            "id": "gin",
+            "quantity": 25
+          },
+          {
+            "id": "bitters",
+            "quantity": 25
+          },
+          {
+            "id": "vermouth",
+            "quantity": 25
+          },
+          {
+            "id": "orange",
+            "quantity": 10
+          }
+        ],
+        "seconds": 15,
+        "displayImage": "/assets/cocktails/negroni.jpg"
+      },
+      {
+        "id": "peel",
+        "title": "装饰橙皮",
+        "description": "轻捏橙皮释放香气，再放进杯中。",
+        "uses": [
+          {
+            "id": "peel",
+            "quantity": 1
+          }
+        ],
+        "seconds": 0,
+        "displayImage": "/assets/cocktails/negroni.jpg"
+      }
+    ]
+  },
+  {
+    "id": "fizz",
+    "name": "柠檬金酒气泡",
+    "english": "GIN FIZZ",
+    "art": "lime",
+    "intro": "简单的柠檬、金酒和苏打水，做一杯清爽长饮。",
+    "base": "金酒",
+    "tastes": [
+      "清爽",
+      "酸",
+      "气泡"
+    ],
+    "level": "新手",
+    "active": 4,
+    "time": 5,
+    "version": "V1",
+    "popularity": 115,
+    "newest": 4,
+    "featured": true,
+    "ingredients": [
+      {
+        "id": "gin",
+        "name": "金酒",
+        "quantity": 40,
+        "unit": "mL",
+        "aliases": []
+      },
+      {
+        "id": "lemon",
+        "name": "柠檬汁",
+        "quantity": 25,
+        "unit": "mL",
+        "aliases": [
+          "柠檬"
+        ]
+      },
+      {
+        "id": "syrup",
+        "name": "糖浆",
+        "quantity": 15,
+        "unit": "mL",
+        "aliases": []
+      },
+      {
+        "id": "soda",
+        "name": "苏打水",
+        "quantity": 70,
+        "unit": "mL",
+        "aliases": [
+          "气泡水"
+        ]
+      },
+      {
+        "id": "ice",
+        "name": "冰块",
+        "quantity": null,
+        "unit": "适量",
+        "aliases": []
+      }
+    ],
+    "tools": [
+      "摇壶",
+      "量杯",
+      "高球杯"
+    ],
+    "displayCover": "/assets/cocktails/gin-fizz.jpg",
+    "steps": [
+      {
+        "id": "shake",
+        "title": "摇匀基酒与果汁",
+        "description": "摇壶内放入冰块、金酒、柠檬汁和糖浆，摇匀降温。",
+        "uses": [
+          {
+            "id": "ice"
+          },
+          {
+            "id": "gin",
+            "quantity": 40
+          },
+          {
+            "id": "lemon",
+            "quantity": 25
+          },
+          {
+            "id": "syrup",
+            "quantity": 15
+          }
+        ],
+        "seconds": 10,
+        "displayImage": "/assets/cocktails/gin-fizz.jpg"
+      },
+      {
+        "id": "top",
+        "title": "滤入高球杯并加苏打",
+        "description": "滤入高球杯，沿杯壁注入苏打水后即可。",
+        "uses": [
+          {
+            "id": "soda",
+            "quantity": 70
+          }
+        ],
+        "seconds": 0,
+        "displayImage": "/assets/cocktails/gin-fizz.jpg"
+      }
+    ]
+  },
+  {
+    "id": "grapefruit",
+    "name": "柚子微风",
+    "english": "GRAPEFRUIT SPRITZ",
+    "art": "plum",
+    "intro": "西柚、蜂蜜与清凉气泡。",
+    "base": "无基酒",
+    "tastes": [
+      "清爽",
+      "果香",
+      "甜"
+    ],
+    "level": "新手",
+    "active": 3,
+    "time": 4,
+    "version": "V1",
+    "popularity": 82,
+    "newest": 5,
+    "featured": true,
+    "ingredients": [
+      {
+        "id": "juice",
+        "name": "西柚汁",
+        "quantity": 50,
+        "unit": "mL",
+        "aliases": [
+          "柚子"
+        ]
+      },
+      {
+        "id": "honey",
+        "name": "蜂蜜",
+        "quantity": 10,
+        "unit": "mL",
+        "aliases": []
+      },
+      {
+        "id": "soda",
+        "name": "苏打水",
+        "quantity": 80,
+        "unit": "mL",
+        "aliases": [
+          "气泡水"
+        ]
+      },
+      {
+        "id": "ice",
+        "name": "冰块",
+        "quantity": null,
+        "unit": "适量",
+        "aliases": []
+      }
+    ],
+    "tools": [
+      "量杯",
+      "高球杯",
+      "搅拌勺"
+    ],
+    "displayCover": "",
+    "steps": [
+      {
+        "id": "stir",
+        "title": "混合西柚汁和蜂蜜",
+        "description": "把西柚汁与蜂蜜倒入杯中，搅拌至蜂蜜散开。",
+        "uses": [
+          {
+            "id": "juice",
+            "quantity": 50
+          },
+          {
+            "id": "honey",
+            "quantity": 10
+          }
+        ],
+        "seconds": 10,
+        "displayImage": ""
+      },
+      {
+        "id": "finish",
+        "title": "加冰与苏打水",
+        "description": "加入冰块，再用苏打水补满。",
+        "uses": [
+          {
+            "id": "ice"
+          },
+          {
+            "id": "soda",
+            "quantity": 80
+          }
+        ],
+        "seconds": 0,
+        "displayImage": ""
+      }
+    ]
+  },
+  {
+    "id": "dark-cherry",
+    "name": "暗夜樱桃",
+    "english": "DARK CHERRY",
+    "base": "威士忌",
+    "tastes": [
+      "苦",
+      "果香"
+    ],
+    "intro": "黑麦威士忌、甜味美思和一颗樱桃。",
+    "art": "amber",
+    "active": 4,
+    "time": 5,
+    "level": "进阶",
+    "ingredients": [
+      {
+        "id": "material-0",
+        "name": "黑麦威士忌",
+        "quantity": 45,
+        "unit": "mL"
+      },
+      {
+        "id": "material-1",
+        "name": "甜味美思",
+        "quantity": 20,
+        "unit": "mL"
+      },
+      {
+        "id": "material-2",
+        "name": "芳香苦精",
+        "quantity": 2,
+        "unit": "滴"
+      },
+      {
+        "id": "ice",
+        "name": "冰块",
+        "quantity": null,
+        "unit": "适量"
+      },
+      {
+        "id": "material-4",
+        "name": "糖渍樱桃",
+        "quantity": 1,
+        "unit": "颗"
+      }
+    ],
+    "tools": [
+      "量杯",
+      "搅拌勺"
+    ],
+    "version": "V1",
+    "popularity": 0,
+    "newest": 20,
+    "featured": true,
+    "discovery": true,
+    "displayCover": "/assets/discovery/card-cherry.jpg",
+    "steps": [
+      {
+        "id": "mix",
+        "title": "加冰搅拌",
+        "description": "把材料倒入搅拌杯，加冰搅拌至冰凉，滤入杯中。",
+        "seconds": 15,
+        "uses": [
+          {
+            "id": "material-0",
+            "quantity": 45
+          },
+          {
+            "id": "material-1",
+            "quantity": 20
+          },
+          {
+            "id": "material-2",
+            "quantity": 2
+          },
+          {
+            "id": "ice",
+            "quantity": null
+          }
+        ],
+        "displayImage": "/assets/discovery/card-cherry.jpg"
+      },
+      {
+        "id": "garnish",
+        "title": "完成装饰",
+        "description": "把装饰放在饮品上，完成调酒。",
+        "uses": [
+          {
+            "id": "material-4",
+            "quantity": 1
+          }
+        ],
+        "displayImage": "/assets/discovery/card-cherry.jpg"
+      }
+    ]
+  },
+  {
+    "id": "blue-hour",
+    "name": "蓝夜青柠",
+    "english": "BLUE HOUR",
+    "base": "金酒",
+    "tastes": [
+      "酸",
+      "果香"
+    ],
+    "intro": "蓝橙利口酒和青柠带来的果香酸调。",
+    "art": "amber",
+    "active": 4,
+    "time": 5,
+    "level": "进阶",
+    "ingredients": [
+      {
+        "id": "material-0",
+        "name": "金酒",
+        "quantity": 35,
+        "unit": "mL"
+      },
+      {
+        "id": "material-1",
+        "name": "蓝橙利口酒",
+        "quantity": 15,
+        "unit": "mL"
+      },
+      {
+        "id": "material-2",
+        "name": "青柠汁",
+        "quantity": 20,
+        "unit": "mL"
+      },
+      {
+        "id": "material-3",
+        "name": "糖浆",
+        "quantity": 8,
+        "unit": "mL"
+      },
+      {
+        "id": "ice",
+        "name": "冰块",
+        "quantity": null,
+        "unit": "适量"
+      }
+    ],
+    "tools": [
+      "量杯",
+      "摇壶",
+      "滤冰器"
+    ],
+    "version": "V1",
+    "popularity": 0,
+    "newest": 19,
+    "featured": true,
+    "discovery": true,
+    "displayCover": "/assets/discovery/card-blue.jpg",
+    "steps": [
+      {
+        "id": "mix",
+        "title": "加冰摇匀",
+        "description": "把材料倒入摇壶，加冰摇匀至壶壁变凉。滤入准备好的杯中。",
+        "seconds": 15,
+        "uses": [
+          {
+            "id": "material-0",
+            "quantity": 35
+          },
+          {
+            "id": "material-1",
+            "quantity": 15
+          },
+          {
+            "id": "material-2",
+            "quantity": 20
+          },
+          {
+            "id": "material-3",
+            "quantity": 8
+          },
+          {
+            "id": "ice",
+            "quantity": null
+          }
+        ],
+        "displayImage": "/assets/discovery/card-blue.jpg"
+      }
+    ]
+  },
+  {
+    "id": "honey-old-fashioned",
+    "name": "蜂蜜古典",
+    "english": "HONEY OLD FASHIONED",
+    "base": "威士忌",
+    "tastes": [
+      "甜",
+      "苦"
+    ],
+    "intro": "波本威士忌与蜂蜜糖浆的温润搭配。",
+    "art": "amber",
+    "active": 4,
+    "time": 5,
+    "level": "进阶",
+    "ingredients": [
+      {
+        "id": "material-0",
+        "name": "波本威士忌",
+        "quantity": 45,
+        "unit": "mL"
+      },
+      {
+        "id": "material-1",
+        "name": "蜂蜜糖浆",
+        "quantity": 8,
+        "unit": "mL"
+      },
+      {
+        "id": "material-2",
+        "name": "芳香苦精",
+        "quantity": 2,
+        "unit": "滴"
+      },
+      {
+        "id": "ice",
+        "name": "冰块",
+        "quantity": null,
+        "unit": "适量"
+      }
+    ],
+    "tools": [
+      "量杯",
+      "搅拌勺"
+    ],
+    "version": "V1",
+    "popularity": 0,
+    "newest": 18,
+    "featured": true,
+    "discovery": true,
+    "displayCover": "/assets/discovery/card-gold.jpg",
+    "steps": [
+      {
+        "id": "mix",
+        "title": "加冰搅拌",
+        "description": "把材料倒入搅拌杯，加冰搅拌至冰凉，滤入杯中。",
+        "seconds": 15,
+        "uses": [
+          {
+            "id": "material-0",
+            "quantity": 45
+          },
+          {
+            "id": "material-1",
+            "quantity": 8
+          },
+          {
+            "id": "material-2",
+            "quantity": 2
+          },
+          {
+            "id": "ice",
+            "quantity": null
+          }
+        ],
+        "displayImage": "/assets/discovery/card-gold.jpg"
+      }
+    ]
+  },
+  {
+    "id": "mint-lime",
+    "name": "薄荷青柠",
+    "english": "MINT & LIME",
+    "base": "朗姆",
+    "tastes": [
+      "清爽",
+      "酸",
+      "草本"
+    ],
+    "intro": "白朗姆、青柠和薄荷组成清爽酸调。",
+    "art": "amber",
+    "active": 4,
+    "time": 5,
+    "level": "进阶",
+    "ingredients": [
+      {
+        "id": "material-0",
+        "name": "白朗姆",
+        "quantity": 40,
+        "unit": "mL"
+      },
+      {
+        "id": "material-1",
+        "name": "青柠汁",
+        "quantity": 25,
+        "unit": "mL"
+      },
+      {
+        "id": "material-2",
+        "name": "糖浆",
+        "quantity": 15,
+        "unit": "mL"
+      },
+      {
+        "id": "ice",
+        "name": "冰块",
+        "quantity": null,
+        "unit": "适量"
+      },
+      {
+        "id": "material-4",
+        "name": "薄荷叶",
+        "quantity": 3,
+        "unit": "片"
+      }
+    ],
+    "tools": [
+      "量杯",
+      "摇壶",
+      "滤冰器"
+    ],
+    "version": "V1",
+    "popularity": 0,
+    "newest": 17,
+    "featured": true,
+    "discovery": true,
+    "displayCover": "/assets/discovery/card-white.jpg",
+    "steps": [
+      {
+        "id": "mix",
+        "title": "加冰摇匀",
+        "description": "把材料倒入摇壶，加冰摇匀至壶壁变凉。滤入准备好的杯中。",
+        "seconds": 15,
+        "uses": [
+          {
+            "id": "material-0",
+            "quantity": 40
+          },
+          {
+            "id": "material-1",
+            "quantity": 25
+          },
+          {
+            "id": "material-2",
+            "quantity": 15
+          },
+          {
+            "id": "ice",
+            "quantity": null
+          }
+        ],
+        "displayImage": "/assets/discovery/card-white.jpg"
+      },
+      {
+        "id": "garnish",
+        "title": "完成装饰",
+        "description": "把装饰放在饮品上，完成调酒。",
+        "uses": [
+          {
+            "id": "material-4",
+            "quantity": 3
+          }
+        ],
+        "displayImage": "/assets/discovery/card-white.jpg"
+      }
+    ]
+  },
+  {
+    "id": "berry-spark",
+    "name": "红莓气泡",
+    "english": "BERRY SPARK",
+    "base": "无基酒",
+    "tastes": [
+      "果香",
+      "酸",
+      "气泡"
+    ],
+    "intro": "酸甜蔓越莓配上绵密的苏打气泡。",
+    "art": "amber",
+    "active": 4,
+    "time": 5,
+    "level": "进阶",
+    "ingredients": [
+      {
+        "id": "material-0",
+        "name": "蔓越莓汁",
+        "quantity": 55,
+        "unit": "mL"
+      },
+      {
+        "id": "material-1",
+        "name": "柠檬汁",
+        "quantity": 10,
+        "unit": "mL"
+      },
+      {
+        "id": "material-2",
+        "name": "糖浆",
+        "quantity": 8,
+        "unit": "mL"
+      },
+      {
+        "id": "ice",
+        "name": "冰块",
+        "quantity": null,
+        "unit": "适量"
+      },
+      {
+        "id": "material-4",
+        "name": "苏打水",
+        "quantity": 65,
+        "unit": "mL"
+      }
+    ],
+    "tools": [
+      "量杯",
+      "搅拌勺"
+    ],
+    "version": "V1",
+    "popularity": 0,
+    "newest": 16,
+    "featured": true,
+    "discovery": true,
+    "displayCover": "/assets/discovery/card-red.jpg",
+    "steps": [
+      {
+        "id": "mix",
+        "title": "杯中调和",
+        "description": "在杯中放入冰块，按用量倒入材料，轻轻搅拌。",
+        "seconds": 0,
+        "uses": [
+          {
+            "id": "material-0",
+            "quantity": 55
+          },
+          {
+            "id": "material-1",
+            "quantity": 10
+          },
+          {
+            "id": "material-2",
+            "quantity": 8
+          },
+          {
+            "id": "ice",
+            "quantity": null
+          }
+        ],
+        "displayImage": "/assets/discovery/card-red.jpg"
+      },
+      {
+        "id": "finish",
+        "title": "补入苏打水",
+        "description": "沿杯壁缓缓倒入，保留层次。",
+        "uses": [
+          {
+            "id": "material-4",
+            "quantity": 65
+          }
+        ],
+        "displayImage": "/assets/discovery/card-red.jpg"
+      }
+    ]
+  },
+  {
+    "id": "midnight-coffee",
+    "name": "午夜咖啡",
+    "english": "MIDNIGHT COFFEE",
+    "base": "伏特加",
+    "tastes": [
+      "苦",
+      "甜"
+    ],
+    "intro": "浓缩咖啡和咖啡利口酒带来饱满香气。",
+    "art": "amber",
+    "active": 4,
+    "time": 5,
+    "level": "进阶",
+    "ingredients": [
+      {
+        "id": "material-0",
+        "name": "伏特加",
+        "quantity": 35,
+        "unit": "mL"
+      },
+      {
+        "id": "material-1",
+        "name": "咖啡利口酒",
+        "quantity": 20,
+        "unit": "mL"
+      },
+      {
+        "id": "material-2",
+        "name": "浓缩咖啡",
+        "quantity": 25,
+        "unit": "mL"
+      },
+      {
+        "id": "ice",
+        "name": "冰块",
+        "quantity": null,
+        "unit": "适量"
+      }
+    ],
+    "tools": [
+      "量杯",
+      "摇壶",
+      "滤冰器"
+    ],
+    "version": "V1",
+    "popularity": 0,
+    "newest": 15,
+    "featured": true,
+    "discovery": true,
+    "displayCover": "/assets/discovery/card-night.jpg",
+    "steps": [
+      {
+        "id": "mix",
+        "title": "加冰摇匀",
+        "description": "把材料倒入摇壶，加冰摇匀至壶壁变凉。滤入准备好的杯中。",
+        "seconds": 15,
+        "uses": [
+          {
+            "id": "material-0",
+            "quantity": 35
+          },
+          {
+            "id": "material-1",
+            "quantity": 20
+          },
+          {
+            "id": "material-2",
+            "quantity": 25
+          },
+          {
+            "id": "ice",
+            "quantity": null
+          }
+        ],
+        "displayImage": "/assets/discovery/card-night.jpg"
+      }
+    ]
+  },
+  {
+    "id": "whiskey-sour",
+    "name": "威士忌酸",
+    "english": "WHISKEY SOUR",
+    "base": "威士忌",
+    "tastes": [
+      "酸",
+      "甜"
+    ],
+    "intro": "以柠檬和糖浆衬出波本的橡木香。",
+    "art": "amber",
+    "active": 4,
+    "time": 5,
+    "level": "进阶",
+    "ingredients": [
+      {
+        "id": "material-0",
+        "name": "波本威士忌",
+        "quantity": 45,
+        "unit": "mL"
+      },
+      {
+        "id": "material-1",
+        "name": "柠檬汁",
+        "quantity": 25,
+        "unit": "mL"
+      },
+      {
+        "id": "material-2",
+        "name": "糖浆",
+        "quantity": 15,
+        "unit": "mL"
+      },
+      {
+        "id": "ice",
+        "name": "冰块",
+        "quantity": null,
+        "unit": "适量"
+      }
+    ],
+    "tools": [
+      "量杯",
+      "摇壶",
+      "滤冰器"
+    ],
+    "version": "V1",
+    "popularity": 0,
+    "newest": 14,
+    "featured": true,
+    "discovery": false,
+    "displayCover": "/assets/discovery/banner-whiskey.jpg",
+    "steps": [
+      {
+        "id": "mix",
+        "title": "加冰摇匀",
+        "description": "把材料倒入摇壶，加冰摇匀至壶壁变凉。滤入准备好的杯中。",
+        "seconds": 15,
+        "uses": [
+          {
+            "id": "material-0",
+            "quantity": 45
+          },
+          {
+            "id": "material-1",
+            "quantity": 25
+          },
+          {
+            "id": "material-2",
+            "quantity": 15
+          },
+          {
+            "id": "ice",
+            "quantity": null
+          }
+        ],
+        "displayImage": "/assets/discovery/banner-whiskey.jpg"
+      }
+    ]
+  },
+  {
+    "id": "long-island",
+    "name": "长岛冰茶",
+    "english": "LONG ISLAND ICED TEA",
+    "base": "其他",
+    "tastes": [
+      "酸",
+      "甜",
+      "气泡"
+    ],
+    "intro": "多种基酒与柑橘拼配，最后用可乐补足气泡。",
+    "art": "amber",
+    "active": 4,
+    "time": 5,
+    "level": "进阶",
+    "ingredients": [
+      {
+        "id": "material-0",
+        "name": "伏特加",
+        "quantity": 12,
+        "unit": "mL"
+      },
+      {
+        "id": "material-1",
+        "name": "白朗姆",
+        "quantity": 12,
+        "unit": "mL"
+      },
+      {
+        "id": "material-2",
+        "name": "金酒",
+        "quantity": 12,
+        "unit": "mL"
+      },
+      {
+        "id": "material-3",
+        "name": "龙舌兰",
+        "quantity": 12,
+        "unit": "mL"
+      },
+      {
+        "id": "material-4",
+        "name": "橙味利口酒",
+        "quantity": 12,
+        "unit": "mL"
+      },
+      {
+        "id": "material-5",
+        "name": "柠檬汁",
+        "quantity": 25,
+        "unit": "mL"
+      },
+      {
+        "id": "material-6",
+        "name": "糖浆",
+        "quantity": 15,
+        "unit": "mL"
+      },
+      {
+        "id": "ice",
+        "name": "冰块",
+        "quantity": null,
+        "unit": "适量"
+      },
+      {
+        "id": "material-8",
+        "name": "可乐",
+        "quantity": 45,
+        "unit": "mL"
+      }
+    ],
+    "tools": [
+      "量杯",
+      "搅拌勺"
+    ],
+    "version": "V1",
+    "popularity": 0,
+    "newest": 13,
+    "featured": true,
+    "discovery": false,
+    "displayCover": "/assets/discovery/banner-long-island.jpg",
+    "steps": [
+      {
+        "id": "mix",
+        "title": "杯中调和",
+        "description": "在杯中放入冰块，按用量倒入材料，轻轻搅拌。",
+        "seconds": 0,
+        "uses": [
+          {
+            "id": "material-0",
+            "quantity": 12
+          },
+          {
+            "id": "material-1",
+            "quantity": 12
+          },
+          {
+            "id": "material-2",
+            "quantity": 12
+          },
+          {
+            "id": "material-3",
+            "quantity": 12
+          },
+          {
+            "id": "material-4",
+            "quantity": 12
+          },
+          {
+            "id": "material-5",
+            "quantity": 25
+          },
+          {
+            "id": "material-6",
+            "quantity": 15
+          },
+          {
+            "id": "ice",
+            "quantity": null
+          }
+        ],
+        "displayImage": "/assets/discovery/banner-long-island.jpg"
+      },
+      {
+        "id": "finish",
+        "title": "补入可乐",
+        "description": "沿杯壁缓缓倒入，保留层次。",
+        "uses": [
+          {
+            "id": "material-8",
+            "quantity": 45
+          }
+        ],
+        "displayImage": "/assets/discovery/banner-long-island.jpg"
+      }
+    ]
+  },
+  {
+    "id": "penicillin",
+    "name": "盘尼西林",
+    "english": "PENICILLIN",
+    "base": "威士忌",
+    "tastes": [
+      "酸",
+      "甜"
+    ],
+    "intro": "柠檬、蜂蜜生姜糖浆和一层泥煤威士忌。",
+    "art": "amber",
+    "active": 4,
+    "time": 5,
+    "level": "进阶",
+    "ingredients": [
+      {
+        "id": "material-0",
+        "name": "调和苏格兰威士忌",
+        "quantity": 45,
+        "unit": "mL"
+      },
+      {
+        "id": "material-1",
+        "name": "柠檬汁",
+        "quantity": 20,
+        "unit": "mL"
+      },
+      {
+        "id": "material-2",
+        "name": "蜂蜜生姜糖浆",
+        "quantity": 18,
+        "unit": "mL"
+      },
+      {
+        "id": "ice",
+        "name": "冰块",
+        "quantity": null,
+        "unit": "适量"
+      },
+      {
+        "id": "material-4",
+        "name": "泥煤苏格兰威士忌",
+        "quantity": 8,
+        "unit": "mL"
+      }
+    ],
+    "tools": [
+      "量杯",
+      "摇壶",
+      "滤冰器"
+    ],
+    "version": "V1",
+    "popularity": 0,
+    "newest": 12,
+    "featured": true,
+    "discovery": false,
+    "displayCover": "/assets/discovery/banner-penicillin.jpg",
+    "steps": [
+      {
+        "id": "mix",
+        "title": "加冰摇匀",
+        "description": "把材料倒入摇壶，加冰摇匀至壶壁变凉。滤入准备好的杯中。",
+        "seconds": 15,
+        "uses": [
+          {
+            "id": "material-0",
+            "quantity": 45
+          },
+          {
+            "id": "material-1",
+            "quantity": 20
+          },
+          {
+            "id": "material-2",
+            "quantity": 18
+          },
+          {
+            "id": "ice",
+            "quantity": null
+          }
+        ],
+        "displayImage": "/assets/discovery/banner-penicillin.jpg"
+      },
+      {
+        "id": "finish",
+        "title": "补入泥煤苏格兰威士忌",
+        "description": "沿杯壁缓缓倒入，保留层次。",
+        "uses": [
+          {
+            "id": "material-4",
+            "quantity": 8
+          }
+        ],
+        "displayImage": "/assets/discovery/banner-penicillin.jpg"
+      }
+    ]
+  }
+]

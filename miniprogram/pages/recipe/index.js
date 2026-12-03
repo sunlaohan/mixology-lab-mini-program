@@ -1,6 +1,8 @@
+const { showError } = require('../../utils/feedback');
 const catalog = require('../../utils/catalog');
 const nav = require('../../utils/nav');
 const store = require('../../utils/store');
+const { withLoading, clearLoading } = require('../../utils/loading');
 
 Page({
   data: { allowed: false, recipe: null, preview: false, mode: 'detail', servings: 1, materials: [], liked: false, favorite: false },
@@ -12,8 +14,29 @@ Page({
   onShow() {
     if (!this.data.allowed) return;
     this.refresh();
-    if (!this.data.preview) {
-      store.fetchRecipe(this.recipeId).then(recipe => this.refresh(recipe)).catch(() => {});
+    if (!this.data.preview) this.loadRecipe();
+    else if (!this.data.recipe) showError('这份草稿暂时无法查看', this);
+  },
+  onHide() { clearLoading(this); },
+  onUnload() { clearLoading(this); },
+  async loadRecipe() {
+    if (this.fetchingRecipe) return;
+    this.fetchingRecipe = true;
+    const fetch = () => store.fetchRecipe(this.recipeId);
+    const needsContent = !this.data.recipe;
+    if (needsContent) this.setData({ loadingRecipe: true, loadError: false });
+    try {
+      const recipe = needsContent ? await withLoading('正在加载配方', fetch, { mask: false }) : await fetch();
+      this.refresh(recipe);
+      if (!recipe) showError('这份配方暂时无法查看', this);
+    } catch (error) {
+      if (needsContent) {
+        this.setData({ loadError: true });
+        showError('暂时无法加载配方，请重试', this);
+      }
+    } finally {
+      this.fetchingRecipe = false;
+      if (needsContent) this.setData({ loadingRecipe: false });
     }
   },
   refresh(reference) {
@@ -37,12 +60,12 @@ Page({
   },
   tapLike() {
     if (this.data.recipe.author === 'me') {
-      wx.showToast({ title: '这是你的配方', icon: 'none' });
+      showError('这是你的配方', this);
       return;
     }
     nav.requireLogin(async () => {
       try { await store.relation('like', this.recipeId); this.refresh(); }
-      catch (error) { wx.showToast({ title: error.message || '点赞失败', icon: 'none' }); }
+      catch (error) { showError(error.message || '点赞失败', this); }
     });
   },
   tapFavorite() { nav.requireLogin(() => { store.toggle('favorites', this.recipeId); this.refresh(); }); },

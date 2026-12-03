@@ -41,7 +41,12 @@ Page({
     if (!this.data.ready) return;
     const existing = store.session();
     if (existing) return this.showSession(existing);
-    const { displayCover, ...recipe } = this.data.recipe;
+    const { displayCover, creator, ...recipe } = this.data.recipe;
+    recipe.steps = recipe.steps.map(({ displayImage, ...step }) => step);
+    if (creator) {
+      const { avatarImage, ...identity } = creator;
+      recipe.creator = identity;
+    }
     const current = {
       id: store.id(), recipe: store.clone(recipe), servings: this.data.servings,
       trial: this.data.trial, index: 0, confirmed: [], timers: {}
@@ -54,13 +59,19 @@ Page({
     this.setMode('steps');
     this.renderStep();
     this.startUpdates();
+    if (current.recipe.ownerId) store.fetchRecipe(current.recipe.id).then(() => {
+      if (this.current?.id === current.id && this.data.mode === 'steps') this.renderStep();
+    }).catch(() => {});
   },
   renderStep() {
     const current = this.current;
     const step = current.recipe.steps[current.index];
+    const live = current.trial ? null : store.recipeById(current.recipe.id);
+    const images = live?.version === current.recipe.version ? live : current.recipe;
+    const displayStep = images.steps.find(item => item.id === step.id) || step;
     this.setData({
       recipe: current.recipe, servings: current.servings, step,
-      stepPhoto: catalog.stepImageFor(current.recipe, step), resultPhoto: catalog.coverFor(current.recipe),
+      stepPhoto: catalog.stepImageFor(images, displayStep), resultPhoto: catalog.coverFor(images),
       stepNumber: `${two(current.index + 1)} / ${two(current.recipe.steps.length)}`,
       progress: current.recipe.steps.map((item, index) => ({ ...item, done: current.confirmed.includes(item.id), active: index === current.index })),
       usages: catalog.usagesFor(current.recipe, step, current.servings).map(item => `${item.name} ${item.amount}`).join(' · '),

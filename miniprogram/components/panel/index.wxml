@@ -1,0 +1,9 @@
+<block wx:if="{{presented}}">
+  <view class="panel-scrim {{popover ? 'light' : ''}} {{closing ? 'closing' : ''}}"
+    aria-hidden="true" bindtap="requestDismiss" catchtouchmove="stopScroll" />
+  <view class="panel-surface {{popover ? 'popover' : 'sheet'}} {{closing ? 'closing' : ''}}"
+    style="{{popover ? 'left:' + left + 'px;top:' + top + 'px;' : ''}}"
+    aria-role="dialog" aria-label="{{label}}" aria-hidden="{{closing}}" bindanimationend="animationEnded">
+    <slot />
+  </view>
+</block>

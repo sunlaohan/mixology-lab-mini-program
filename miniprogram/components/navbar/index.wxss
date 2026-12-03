@@ -1,4 +1,10 @@
 .nav { position: sticky; z-index: 7; top: 0; background: var(--bg); }
 .nav-inner { padding-left: 44rpx; gap: 16rpx; }
-.back { margin-left: -18rpx; width: 64rpx; height: 65rpx; flex-shrink: 0; }
+.back { margin-left: -18rpx; width: var(--tap-target); min-height: var(--tap-target); flex-shrink: 0; }
 .nav-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 28rpx; font-weight: 600; }
+.nav.center, .nav.light, .nav.transparent { position: relative; }
+.nav.center .nav-inner, .nav.light .nav-inner { position: relative; padding-left: var(--gutter); }
+.nav.center .back, .nav.light .back { margin-left: -29rpx; }
+.nav.center .nav-label { position: absolute; left: 24%; right: 24%; text-align: center; font: 400 30rpx var(--display-font); pointer-events: none; }
+.nav.light { background: var(--paper); color: var(--ink); }
+.nav.transparent { background: transparent; }

@@ -1,3 +1,7 @@
+<lab-nav wx:if="{{allowed && !draft}}" title="{{title}}" back />
+<view wx:if="{{draftLoadFailed}}" class="page empty">
+  <lab-button bind:press="retryDraft">重新加载</lab-button>
+</view>
 <block wx:if="{{allowed && draft}}">
   <lab-nav title="{{title}}" back />
   <view wx:if="{{review}}" class="page with-dock">
@@ -12,7 +16,7 @@
     </view>
     <view class="dock stacked">
       <lab-button variant="primary" class="primary" bind:press="manage">返回我的配方</lab-button>
-      <lab-button wx:if="{{reviewStatus === 'pending'}}" variant="text" compact bind:press="withdraw">撤回审核</lab-button>
+      <lab-button wx:if="{{reviewStatus === 'pending'}}" variant="text" compact loading="{{withdrawing}}" bind:press="withdraw">撤回审核</lab-button>
       <lab-button wx:if="{{reviewStatus === 'rejected' || reviewStatus === 'withdrawn'}}" variant="text" compact bind:press="reopenDraft">继续修改</lab-button>
     </view>
   </view>
@@ -22,12 +26,11 @@
     <view class="row small-gap editor-tabs">
       <lab-chip interactive selected="{{part === index}}" wx:for="{{parts}}" wx:key="*this" class="grow chip-host" data-part="{{index}}" bind:press="tab">{{item}}</lab-chip>
     </view>
-    <lab-notice wx:if="{{error}}" class="validation" tone="danger"><lab-icon name="info" /><text>{{error}}</text></lab-notice>
     <block wx:if="{{part === 0}}">
       <text class="subheading">配方名称</text>
       <input class="field editor-field" placeholder="为配方取个名字" maxlength="30" value="{{draft.name}}" data-field="name" bindinput="input" />
       <text class="subheading section">封面图片</text>
-      <button class="native-button editor-cover" bindtap="cover"><lab-photo class="cover-frame" variant="editor" src="{{draft.cover}}" tone="{{draft.art}}"><lab-chip class="cover-button">{{draft.cover ? '更换封面' : '添加封面'}}</lab-chip></lab-photo></button>
+      <button class="native-button editor-cover" bindtap="cover"><lab-photo class="cover-frame" variant="editor" src="{{draft.cover}}" tone="{{draft.art}}"><lab-chip appearance="button" class="cover-button">{{draft.cover ? '更换封面' : '添加封面'}}</lab-chip></lab-photo></button>
       <text class="subheading section">一句话介绍</text>
       <textarea class="field editor-field" placeholder="记录这杯配方的灵感…" value="{{draft.intro}}" maxlength="200" data-field="intro" bindinput="input" />
       <view class="row wrap gap section">
@@ -48,8 +51,8 @@
       <text class="small muted">按标准 1 份填写材料和用量。</text>
       <view class="ingredient-list">
         <view wx:for="{{draft.ingredients}}" wx:key="id" class="ingredient">
-          <input class="field" placeholder="材料名称" value="{{item.name}}" maxlength="30" data-index="{{index}}" data-field="name" bindinput="material" />
-          <view class="row field amount">
+          <input class="field field-compact" placeholder="材料名称" value="{{item.name}}" maxlength="30" data-index="{{index}}" data-field="name" bindinput="material" />
+          <view class="row field field-compact amount">
             <input wx:if="{{item.unit !== '适量'}}" class="grow" type="digit" placeholder="数量" value="{{item.quantity}}" maxlength="6" data-index="{{index}}" data-field="quantity" bindinput="material" />
             <picker range="{{units}}" data-index="{{index}}" bindchange="unit"><view class="unit">{{item.unit}}</view></picker>
           </view>
@@ -66,28 +69,29 @@
       <text class="lead small">为步骤绑定材料、填写用量和计时。</text>
       <view class="stack steps">
         <view wx:for="{{stepsView}}" wx:key="id" class="surface" wx:for-index="stepIndex">
-          <button class="native-button row between gap step-head" data-id="{{item.id}}" bindtap="expand">
-            <text class="gold small">{{stepIndex + 1}}</text><text class="grow">{{item.title || '未命名步骤'}}</text><lab-icon name="{{expanded === item.id ? 'minus' : 'plus'}}" />
-          </button>
+          <lab-list-item class="step-head" data-id="{{item.id}}" expanded="{{expanded === item.id}}" bind:press="expand"
+            aria-label="{{(expanded === item.id ? '收起' : '展开') + '步骤' + (stepIndex + 1) + '，' + (item.title || '未命名步骤')}}">
+            <text class="gold small">{{stepIndex + 1}}</text><text class="grow">{{item.title || '未命名步骤'}}</text>
+          </lab-list-item>
           <block wx:if="{{expanded === item.id}}">
             <input class="field editor-field" placeholder="这一步的标题" maxlength="50" value="{{item.title}}" data-index="{{stepIndex}}" data-field="title" bindinput="stepField" />
             <textarea class="field editor-field" placeholder="描述怎么操作" maxlength="500" value="{{item.description}}" data-index="{{stepIndex}}" data-field="description" bindinput="stepField" />
             <view class="row gap editor-field">
               <input class="field grow" placeholder="计时秒数（选填）" type="number" maxlength="4" value="{{item.seconds}}" data-index="{{stepIndex}}" data-field="seconds" bindinput="stepField" />
-              <lab-chip interactive class="chip-host" data-index="{{stepIndex}}" bind:press="stepImage">{{item.image ? '更换步骤图' : '添加步骤图'}}</lab-chip>
+              <lab-chip interactive appearance="button" class="chip-host" data-index="{{stepIndex}}" bind:press="stepImage">{{item.image ? '更换步骤图' : '添加步骤图'}}</lab-chip>
             </view>
             <lab-image wx:if="{{item.image}}" class="step-photo" src="{{item.image}}" mode="aspectFill" />
             <text class="subheading editor-field">本步使用材料</text>
             <view wx:for="{{item.allocations}}" wx:for-item="material" wx:for-index="allocation" wx:key="id" class="row gap editor-field">
               <button class="native-button check {{material.used ? 'checked' : ''}}" data-id="{{material.id}}" data-index="{{stepIndex}}" bindtap="toggleUse" aria-label="引用{{material.name || '未命名材料'}}">✓</button>
               <text class="grow small">{{material.name || '未命名材料'}}</text>
-              <input wx:if="{{material.used && material.unit !== '适量'}}" class="field allocation" type="digit" placeholder="用量" maxlength="6" value="{{material.stepAmount}}" data-id="{{material.id}}" data-index="{{stepIndex}}" data-allocation="{{allocation}}" bindinput="useAmount" />
+              <input wx:if="{{material.used && material.unit !== '适量'}}" class="field field-compact allocation" type="digit" placeholder="用量" maxlength="6" value="{{material.stepAmount}}" data-id="{{material.id}}" data-index="{{stepIndex}}" data-allocation="{{allocation}}" bindinput="useAmount" />
               <text class="small muted">{{material.unit}}</text>
             </view>
             <view class="row gap editor-field">
-              <lab-chip interactive class="chip-host" disabled="{{stepIndex === 0}}" data-direction="-1" data-index="{{stepIndex}}" bind:press="moveStep">上移</lab-chip>
-              <lab-chip interactive class="chip-host" disabled="{{stepIndex === stepsView.length - 1}}" data-direction="1" data-index="{{stepIndex}}" bind:press="moveStep">下移</lab-chip>
-              <lab-chip interactive tone="danger" class="chip-host" data-id="{{item.id}}" bind:press="removeStep">删除</lab-chip>
+              <lab-chip interactive appearance="button" class="chip-host" disabled="{{stepIndex === 0}}" data-direction="-1" data-index="{{stepIndex}}" bind:press="moveStep">上移</lab-chip>
+              <lab-chip interactive appearance="button" class="chip-host" disabled="{{stepIndex === stepsView.length - 1}}" data-direction="1" data-index="{{stepIndex}}" bind:press="moveStep">下移</lab-chip>
+              <lab-chip interactive appearance="button" tone="danger" class="chip-host" data-id="{{item.id}}" bind:press="removeStep">删除</lab-chip>
             </view>
           </block>
         </view>
@@ -97,8 +101,10 @@
     </block>
     <view class="dock">
       <lab-button wx:if="{{part === 2}}" bind:press="preview">预览</lab-button>
-      <lab-button variant="primary" wx:if="{{part === 2}}" class="primary grow" loading="{{submitting}}" bind:press="submit">提交审核</lab-button>
+      <lab-button variant="primary" wx:if="{{part === 2}}" class="primary grow" loading="{{submitting}}" bind:press="submit">{{directPublish ? '发布到社区' : '提交审核'}}</lab-button>
       <lab-button variant="primary" trailing-icon="arrow" wx:else class="primary" bind:press="forward"><text>下一步 · {{parts[part + 1]}}</text></lab-button>
     </view>
   </view>
 </block>
+
+<error-banner id="error-banner" />
