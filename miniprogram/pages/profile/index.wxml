@@ -1,0 +1,30 @@
+<block wx:if="{{allowed}}">
+  <lab-nav />
+  <view class="page with-tabs">
+    <view wx:if="{{loggedIn}}" class="row gap profile-head">
+      <lab-image wx:if="{{profile.avatar}}" class="avatar profile-avatar" src="{{profile.avatar}}" mode="aspectFill" />
+      <view wx:else class="avatar clay profile-avatar">{{profile.initial}}</view>
+      <view class="grow"><text class="section-title">你好，{{profile.name}}</text><text class="small muted">{{profile.bio}}</text></view>
+    </view>
+    <view wx:else class="row gap profile-head">
+      <view class="avatar clay profile-avatar">调</view>
+      <view class="grow"><text class="section-title">我的调酒实验室</text><text class="small muted">留住灵感，记下每一次尝试。</text></view>
+      <lab-chip interactive selected class="chip-host" bind:press="login">登录</lab-chip>
+    </view>
+    <button class="native-button surface row between profile-link" bindtap="author">
+      <view><text class="subheading">我的公开主页</text><text class="small muted">{{loggedIn ? counts : '查看自己的公开配方和资料'}}</text></view>
+      <lab-icon name="next" />
+    </button>
+    <view class="surface profile-cards">
+      <button class="native-button" data-path="library" data-mode="manage" bindtap="open"><lab-icon name="edit" /><text class="block">我的配方</text><text class="micro muted">发布、草稿与审核</text></button>
+      <button class="native-button" data-path="library" data-mode="records" bindtap="open"><lab-icon name="book" /><text class="block">制作记录</text><text class="micro muted">留住每一次尝试</text></button>
+    </view>
+    <view class="section">
+      <button wx:if="{{moderator}}" class="native-button list-row" data-path="library" data-mode="review" bindtap="open"><text class="grow">内容审核</text><lab-icon name="next" /></button>
+      <button class="native-button list-row" data-path="library" data-mode="favorites" bindtap="open"><view class="grow"><text class="block">我的收藏</text><text class="micro muted">留下下一次想做的配方</text></view><lab-icon name="bookmark" /></button>
+      <button class="native-button list-row" data-path="library" data-mode="records" bindtap="open"><view class="grow"><text class="block">制作记录</text><text class="micro muted">回顾配方版本和制作过程</text></view><lab-icon name="time-muted" /></button>
+      <button class="native-button list-row" data-path="account" data-mode="settings" bindtap="open"><view class="grow"><text class="block">设置与隐私</text><text class="micro muted">账号、私信接收与个人信息</text></view><lab-icon name="settings" /></button>
+      <button class="native-button list-row" data-path="account" data-mode="help" bindtap="open"><view class="grow"><text class="block">帮助与反馈</text><text class="micro muted">让每一次体验都更清楚</text></view><lab-icon name="next" /></button>
+    </view>
+  </view>
+</block>

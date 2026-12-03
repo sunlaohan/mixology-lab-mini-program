@@ -1,0 +1,32 @@
+page {
+  /* Figma 夜色琥珀色板。尺寸以 402 宽画板换算到 750rpx。 */
+  --bg: #111413;
+  --surface: #1c211f;
+  --raised: #242b27;
+  --line: #354039;
+  --text: #f4f0e7;
+  --secondary: #b0b8ae;
+  --muted: #829087;
+  --gold: #e9b674;
+  --gold-dim: #352c21;
+  --success: #a8c6ad;
+  --danger: #ed9c89;
+  --font-body: 28rpx;
+  --font-small: 22rpx;
+  --font-caption: 19rpx;
+  --font-title: 52rpx;
+  --font-section: 37rpx;
+  --space-8: 15rpx;
+  --space-12: 22rpx;
+  --space-16: 30rpx;
+  --space-24: 45rpx;
+  --space-32: 60rpx;
+  --radius-sm: 22rpx;
+  --radius-md: 30rpx;
+  --radius-lg: 37rpx;
+  --tap-target: 82rpx;
+  --action-height: 97rpx;
+  --safe-bottom: env(safe-area-inset-bottom);
+  --text-font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft Yahei", sans-serif;
+  --display-font: "Songti SC", STSong, serif;
+}

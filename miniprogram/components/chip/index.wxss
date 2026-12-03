@@ -1,0 +1,26 @@
+:host { display: inline-flex; min-width: 0; vertical-align: middle; }
+.chip-target {
+  width: 100%;
+  min-height: var(--tap-target);
+  font-size: var(--font-small);
+}
+.chip-target[disabled] { background: transparent; opacity: .45; }
+.pill {
+  width: 100%;
+  min-height: 63rpx;
+  padding: 8rpx var(--space-12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 99rpx;
+  background: var(--surface);
+  color: var(--secondary);
+  font-size: var(--font-small);
+  white-space: nowrap;
+}
+.pill.selected { background: var(--gold-dim); color: var(--gold); }
+.pill.raised { background: var(--raised); }
+.pill.danger { color: var(--danger); }
+.chip-target.compact { min-height: 63rpx; }
+.compact .pill, .pill.compact { padding-right: var(--space-8); padding-left: var(--space-8); }
+.chip-hover { opacity: .8; }

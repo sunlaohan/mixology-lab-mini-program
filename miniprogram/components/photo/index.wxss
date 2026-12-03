@@ -1,0 +1,16 @@
+:host { display: block; min-width: 0; }
+.frame { position: relative; overflow: hidden; width: 100%; background: var(--raised); border-radius: var(--radius-md); }
+.frame.amber { background: #251b17; }
+.frame.lime { background: #25291e; }
+.frame.plum { background: #292120; }
+.photo, .placeholder { position: absolute; inset: 0; width: 100%; height: 100%; }
+.placeholder { display: flex; align-items: center; justify-content: center; opacity: .5; }
+.banner { aspect-ratio: 354 / 214; border-radius: var(--radius-lg); }
+.card { aspect-ratio: 169 / 115; }
+.portrait { aspect-ratio: 169 / 137; }
+.detail { aspect-ratio: 354 / 253; border-radius: var(--radius-lg); }
+.feed { aspect-ratio: 354 / 256; border-radius: 34rpx; }
+.step { aspect-ratio: 354 / 219; border-radius: 34rpx; }
+.result { aspect-ratio: 354 / 246; border-radius: var(--radius-lg); }
+.thumb { aspect-ratio: 1; height: 100%; border-radius: var(--radius-sm); }
+.editor { aspect-ratio: 354 / 150; }

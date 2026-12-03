@@ -1,0 +1,90 @@
+<block wx:if="{{allowed}}">
+  <lab-nav title="{{title}}" back />
+  <view wx:if="{{mode === 'author' && author}}" class="page">
+    <view class="row gap author-head">
+      <lab-image wx:if="{{author.avatarImage}}" class="avatar big" src="{{author.avatarImage}}" mode="aspectFill" />
+      <view wx:else class="avatar big {{author.tone}}">{{author.avatar}}</view>
+      <view class="grow"><text class="title">{{author.name}}</text><text class="small muted">{{author.id === 'official' ? '调酒实验室编辑团队' : '创作者 · 调酒实验室'}}</text></view>
+    </view>
+    <text class="paragraph lead">{{author.bio}}</text>
+    <view class="row metrics section">
+      <view><text class="section-title">{{items.length}}</text><text class="small muted">配方</text></view>
+      <view><text class="section-title">{{(author.followers || 0) + (followed ? 1 : 0)}}</text><text class="small muted">粉丝</text></view>
+      <view><text class="section-title">{{author.id === 'me' ? selfFollowing : author.following || 0}}</text><text class="small muted">关注</text></view>
+    </view>
+    <view wx:if="{{author.id === 'me'}}" class="row section"><lab-button variant="primary" class="primary grow" bind:press="profileEdit">编辑资料</lab-button></view>
+    <view wx:elif="{{author.id !== 'official'}}" class="row gap section">
+      <lab-button variant="primary" class="primary grow" bind:press="follow">{{followed ? '已关注' : '关注 ＋'}}</lab-button>
+      <lab-button class="grow" bind:press="chat">私信</lab-button>
+    </view>
+    <view class="section">
+      <text class="section-title">TA 的配方</text>
+      <view wx:if="{{items.length}}" class="grid author-recipes"><recipe-card wx:for="{{items}}" wx:key="id" recipe="{{item}}" featured /></view>
+      <text wx:else class="lead">还没有公开配方。</text>
+    </view>
+  </view>
+  <view wx:elif="{{mode === 'comments' && recipe}}" class="page with-dock">
+    <button class="native-button row gap recipe-preview" data-id="{{recipe.id}}" bindtap="open">
+      <lab-photo class="thumb" variant="thumb" src="{{recipe.displayCover}}" tone="{{recipe.art}}" />
+      <view class="grow"><text class="block">{{recipe.name}}</text><text class="small muted">{{items.length}} 条制作心得</text></view>
+    </button>
+    <text class="section-title serif section">每一次尝试，都值得交流。</text>
+    <view wx:for="{{items}}" wx:key="id" class="comment">
+      <view class="row gap"><view class="avatar clay">{{item.initial}}</view><view class="grow"><text class="block">{{item.name}}</text><text class="micro muted">配方 {{item.version}}{{item.status === 'pending' ? ' · 待审核' : item.status === 'rejected' ? ' · 未通过' : ''}}</text></view></view>
+      <text class="paragraph">{{item.text}}</text>
+      <text wx:if="{{item.reason}}" class="small danger">{{item.reason}}</text>
+      <lab-button wx:if="{{item.own}}" variant="text" compact data-id="{{item.id}}" bind:press="remove">移除</lab-button>
+      <button wx:if="{{item.status === 'approved'}}" class="native-button gold small" data-id="{{item.id}}" data-name="{{item.name}}" bindtap="reply">回复</button>
+      <view wx:for="{{item.replies}}" wx:for-item="reply" wx:key="id" class="notice reply"><view><text class="gold">回复 {{reply.reply.name}} {{reply.status === 'pending' ? ' · 待审核' : reply.status === 'rejected' ? ' · 未通过' : ''}}</text><text class="block">{{reply.text}}</text></view></view>
+    </view>
+    <text wx:if="{{!items.length}}" class="lead">暂时还没有心得，可以分享你的尝试。</text>
+    <view class="dock stacked">
+      <view wx:if="{{replyTo}}" class="row between small muted"><text>回复 {{replyTo.name}}</text><button class="native-button icon-btn" bindtap="clearReply">×</button></view>
+      <view class="row gap">
+        <input class="field grow" placeholder="分享你的制作心得…" value="{{input}}" maxlength="500" focus="{{focus}}" confirm-type="send" bindinput="input" bindconfirm="submit" />
+        <lab-button variant="primary" compact loading="{{submitting}}" class="primary send" bind:press="submit" aria-label="提交心得"><lab-icon name="send" /></lab-button>
+      </view>
+    </view>
+  </view>
+  <view wx:elif="{{mode === 'notice' && notice}}" class="page with-dock">
+    <lab-chip selected>{{notice.category}}</lab-chip>
+    <text class="title section">{{notice.title}}</text>
+    <text class="lead small">{{notice.time}}</text>
+    <text class="paragraph section">{{notice.body}}</text>
+    <view wx:if="{{recipe}}" class="surface row gap section">
+      <lab-photo class="thumb" variant="thumb" src="{{recipe.displayCover}}" tone="{{recipe.art}}" />
+      <view><text class="block">{{recipe.name}}</text><text class="small muted">已公开 · {{recipe.version}}</text></view>
+    </view>
+    <view class="dock"><lab-button variant="primary" class="primary" bind:press="notifyTarget">{{notice.authorId ? '查看创作者主页' : '查看相关配方'}}</lab-button></view>
+  </view>
+  <view wx:elif="{{mode === 'chat' && isAvailable}}" class="page with-dock">
+    <view class="row between">
+      <view><text class="section-title">{{author.name}}</text><text class="small muted">私信</text></view>
+      <button class="native-button icon-btn" bindtap="chatSettings" aria-label="对话设置"><lab-icon name="more" /></button>
+    </view>
+    <view class="thread section">
+      <view wx:for="{{items}}" wx:key="id" class="row bubble-row {{item.own ? 'own' : ''}}">
+        <view wx:if="{{!item.own}}" class="avatar {{author.tone}}">{{author.avatar}}</view>
+        <view wx:if="{{item.text}}" class="surface bubble"><text class="block">{{item.text}}</text><text class="micro muted">{{item.time}}</text></view>
+        <button wx:elif="{{item.recipe}}" class="native-button surface row gap bubble" data-id="{{item.recipe.id}}" bindtap="open">
+          <lab-photo class="thumb" variant="thumb" src="{{item.recipe.displayCover}}" tone="{{item.recipe.art}}" />
+          <view><text class="block">{{item.recipe.name}}</text><text class="small gold">查看配方 →</text></view>
+        </button>
+      </view>
+      <view id="chat-end" />
+    </view>
+    <view class="dock">
+      <input class="field grow" placeholder="聊聊配方、风味或制作心得…" value="{{input}}" maxlength="500" confirm-type="send" bindinput="input" bindconfirm="submit" />
+      <lab-button variant="primary" compact loading="{{submitting}}" class="primary send" aria-label="发送消息" bind:press="submit"><lab-icon name="send" /></lab-button>
+    </view>
+  </view>
+  <view wx:elif="{{mode === 'chat-settings' && isAvailable}}" class="page">
+    <button class="native-button row gap recipe-preview" bindtap="authorLink"><view class="avatar {{author.tone}}">{{author.avatar}}</view><view><text class="section-title">{{author.name}}</text><text class="gold small">查看创作者主页</text></view></button>
+    <view class="section">
+      <view class="list-row"><view class="grow"><text class="block">消息免打扰</text><text class="small muted">本机保留这项对话设置</text></view><switch checked="{{muted}}" color="#9f794d" bindchange="mute" /></view>
+      <button class="native-button list-row" bindtap="report"><view class="grow"><text class="block">举报对话</text><text class="small muted">记录骚扰、广告或其他问题</text></view><lab-icon name="flag" /></button>
+      <button class="native-button list-row" bindtap="block"><view class="grow"><text class="block">拉黑用户</text><text class="small muted">隐藏该用户的配方和对话</text></view><lab-icon name="lock" /></button>
+    </view>
+  </view>
+  <view wx:else class="page empty"><view class="badge"><lab-icon name="lock" /></view><text class="section-title">{{loadError || '暂时无法查看'}}</text><lab-button wx:if="{{loadError}}" compact bind:press="refresh">重试</lab-button></view>
+</block>

@@ -1,0 +1,7 @@
+<view class="nav" style="padding-top: {{top}}px;">
+  <view class="row nav-inner" style="height: {{height}}px; padding-right: {{right}}px;">
+    <button wx:if="{{back}}" class="native-button back" bindtap="goBack" aria-label="返回"><lab-icon name="back" /></button>
+    <text class="nav-label">{{title || '调酒实验室'}}</text>
+    <slot />
+  </view>
+</view>

@@ -1,0 +1,4 @@
+:host { display: block; min-width: 0; }
+.notice { min-height: 104rpx; border-radius: 26rpx; }
+.notice.danger { color: var(--danger); }
+.notice.success { color: var(--success); }

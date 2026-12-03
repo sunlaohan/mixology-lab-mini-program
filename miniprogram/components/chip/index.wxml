@@ -1,0 +1,4 @@
+<button wx:if="{{interactive}}" class="native-button chip-target {{compact ? 'compact' : ''}}" disabled="{{disabled}}" hover-class="chip-hover" bindtap="press">
+  <view class="pill {{selected ? 'selected' : ''}} {{tone}}"><slot /></view>
+</button>
+<view wx:else class="pill {{selected ? 'selected' : ''}} {{tone}} {{compact ? 'compact' : ''}}"><slot /></view>

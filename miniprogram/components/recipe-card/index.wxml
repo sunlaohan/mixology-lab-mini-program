@@ -1,0 +1,8 @@
+<button class="native-button card {{featured ? 'large' : ''}}" bindtap="open" aria-label="{{recipe.name}}，{{recipe.level}}，{{recipe.time}}分钟">
+  <lab-photo class="card-art" variant="{{featured ? 'portrait' : 'card'}}" src="{{recipe.displayCover}}" tone="{{recipe.art}}" lazy>
+    <lab-chip class="recipe-pill">{{recipe.level}} · {{recipe.time}} 分钟</lab-chip>
+  </lab-photo>
+  <view class="card-title">{{recipe.name}}</view>
+  <view wx:if="{{recipe.english}}" class="english">{{recipe.english}}</view>
+  <view class="card-meta">{{recipe.authorName}}</view>
+</button>

@@ -1,0 +1,1 @@
+<image wx:if="{{resolved}}" class="image" src="{{resolved}}" mode="{{mode}}" lazy-load="{{lazyLoad}}" binderror="onError" />

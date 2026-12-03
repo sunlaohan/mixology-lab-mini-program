@@ -1,0 +1,7 @@
+{
+  "rules": [
+    { "action": "allow", "page": "pages/home/index" },
+    { "action": "allow", "page": "pages/recipe/index" },
+    { "action": "disallow", "page": "*" }
+  ]
+}

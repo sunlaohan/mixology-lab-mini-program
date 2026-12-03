@@ -1,0 +1,90 @@
+<block wx:if="{{allowed}}">
+  <lab-nav title="{{title}}" back="{{mode !== 'age'}}" />
+  <view wx:if="{{mode === 'age' && !ageDenied}}" class="page with-dock entrance">
+    <text class="lang">mixolagy lab</text>
+    <view class="entrance-icon"><lab-icon name="leaf" size="{{89}}" /></view>
+    <text class="title serif entrance-title">探索风味，
+也尊重分寸。</text>
+    <text class="paragraph lead">这里分享含酒精和无酒精调饮配方。请先确认你已年满 18 周岁。</text>
+    <button class="native-button row gap age-consent" bindtap="toggleConsent"><view class="check {{consent ? 'checked' : ''}}">✓</view><text>我确认已年满 18 周岁</text></button>
+    <view class="dock stacked">
+      <lab-button variant="primary" class="primary" disabled="{{!consent}}" bind:press="allowAge">确认并进入</lab-button>
+      <lab-button variant="text" compact bind:press="denyAge">我未满 18 周岁</lab-button>
+    </view>
+  </view>
+  <view wx:elif="{{mode === 'age'}}" class="page empty">
+    <view class="badge"><lab-icon name="lock" size="{{48}}" /></view>
+    <text class="section-title">暂时无法进入</text>
+    <text class="paragraph">调酒实验室面向已年满 18 周岁的用户开放。</text>
+  </view>
+  <view wx:elif="{{mode === 'login'}}" class="page entrance with-dock">
+    <text class="lang">mixolagy lab</text>
+    <text class="title serif entrance-title">让灵感和同好，
+在这里再次遇见。</text>
+    <text class="paragraph lead">收藏配方、保存制作记录，也分享自己的尝试。</text>
+    <view class="dock stacked">
+      <lab-button variant="primary" class="primary" loading="{{loggingIn}}" disabled="{{loggingIn}}" bind:press="signIn">微信登录</lab-button>
+    </view>
+  </view>
+  <view wx:elif="{{mode === 'phone'}}" class="page with-dock">
+    <text class="title">验证手机号</text>
+    <text class="lead">{{maskedPhone || '授权使用微信绑定的手机号完成验证。'}}</text>
+    <view class="dock">
+      <button wx:if="{{loggedIn}}" class="native-button phone-verify" open-type="getPhoneNumber" bind:getphonenumber="bindPhone">{{maskedPhone ? '更新验证' : '授权微信手机号'}}</button>
+      <lab-button wx:else variant="primary" class="primary" data-mode="login" bind:press="open">微信登录</lab-button>
+    </view>
+  </view>
+  <view wx:elif="{{mode === 'settings'}}" class="page">
+    <button class="native-button list-row" data-mode="security" bindtap="open"><view class="grow"><text class="block">账号与安全</text><text class="small muted">手机号、设备和凭据</text></view><lab-icon name="lock" /></button>
+    <button class="native-button list-row" data-mode="privacy" bindtap="open"><view class="grow"><text class="block">谁可以私信我</text><text class="small muted">{{loggedIn ? privacy : '登录后设置'}}</text></view><lab-icon name="chat" /></button>
+    <button class="native-button list-row" data-mode="blocks" bindtap="open"><view class="grow"><text class="block">拉黑名单</text><text class="small muted">管理你不想看到的账号</text></view><lab-icon name="user" /></button>
+    <button class="native-button list-row" data-mode="help" bindtap="open"><view class="grow"><text class="block">帮助与反馈</text><text class="small muted">查看反馈和本机数据说明</text></view><lab-icon name="next" /></button>
+    <button wx:if="{{loggedIn}}" class="native-button list-row danger" bindtap="signOut">退出当前账号</button>
+  </view>
+  <view wx:elif="{{mode === 'privacy'}}" class="page">
+    <text class="title">由你决定，和谁交流。</text>
+    <text class="lead">在此保存你的私信接收偏好。</text>
+    <view class="section stack">
+      <button wx:for="{{privacyOptions}}" wx:key="name" class="native-button surface row gap privacy" data-name="{{item.name}}" bindtap="selectPrivacy">
+        <view class="grow"><text class="block">{{item.name}}</text><text class="small muted">{{item.hint}}</text></view><view class="check {{privacy === item.name ? 'checked' : ''}}">✓</view>
+      </button>
+    </view>
+  </view>
+  <view wx:elif="{{mode === 'security'}}" class="page">
+    <lab-notice><lab-icon name="info" /><text>当前使用微信身份登录。</text></lab-notice>
+    <button wx:if="{{loggedIn}}" class="native-button list-row between" data-mode="phone" bindtap="open">
+      <view><text class="block">手机号验证</text><text class="small muted">{{maskedPhone || '未验证'}}</text></view><lab-icon name="next" />
+    </button>
+    <lab-button wx:else variant="primary" class="section" data-mode="login" bind:press="open">微信登录</lab-button>
+  </view>
+  <view wx:elif="{{mode === 'blocks'}}" class="page">
+    <view wx:if="{{loggedIn && blocks.length}}">
+      <view wx:for="{{blocks}}" wx:key="id" class="list-row">
+        <view class="avatar">{{item.avatar}}</view><text class="grow">{{item.name}}</text><lab-chip interactive class="chip-host" data-id="{{item.id}}" bind:press="restore">解除拉黑</lab-chip>
+      </view>
+    </view>
+    <view wx:else class="empty"><text class="section-title">{{loggedIn ? '暂时没有拉黑的用户' : '登录后查看拉黑名单'}}</text><lab-button variant="primary" wx:if="{{!loggedIn}}" class="primary" data-mode="login" bind:press="open">登录调酒实验室</lab-button></view>
+  </view>
+  <view wx:elif="{{mode === 'profile' && loggedIn}}" class="page with-dock">
+    <button class="native-button avatar clay edit-avatar" bindtap="avatar" aria-label="更换头像"><lab-image wx:if="{{profile.avatar}}" class="photo" src="{{profile.avatar}}" mode="aspectFill" /><lab-icon wx:else name="edit" /></button>
+    <view class="stack section">
+      <text class="subheading">昵称</text><input class="field" value="{{profile.name}}" maxlength="20" data-field="name" bindinput="profileField" />
+      <text class="subheading">简介</text><textarea class="field" value="{{profile.bio}}" maxlength="100" data-field="bio" bindinput="profileField" />
+    </view>
+    <view class="dock"><lab-button variant="primary" class="primary" bind:press="saveProfile">保存资料</lab-button></view>
+  </view>
+  <view wx:else class="page with-dock">
+    <text class="title">{{mode === 'report' ? '举报与说明' : '帮助与反馈'}}</text>
+    <text class="lead">{{target ? '相关内容 · ' + target : '记下问题或建议，便于回顾。'}}</text>
+    <view class="row wrap gap section">
+      <lab-chip interactive selected="{{reason === item}}" wx:for="{{reasons}}" wx:key="*this" class="chip-host" data-reason="{{item}}" bind:press="reason">{{item}}</lab-chip>
+    </view>
+    <textarea class="field feedback" placeholder="请描述你遇到的问题…" value="{{feedback}}" maxlength="500" data-field="feedback" bindinput="field" />
+    <view wx:if="{{mode === 'help' && loggedIn}}" class="section">
+      <text class="section-title">反馈记录</text>
+      <view wx:for="{{reports}}" wx:key="id" class="list-row"><view><text class="block">{{item.text}}</text><text class="small muted">{{item.reason}} · {{item.created}}</text></view></view>
+      <text wx:if="{{!reports.length}}" class="lead">还没有反馈记录。</text>
+    </view>
+    <view class="dock"><lab-button variant="primary" class="primary" bind:press="saveReport">提交反馈</lab-button></view>
+  </view>
+</block>

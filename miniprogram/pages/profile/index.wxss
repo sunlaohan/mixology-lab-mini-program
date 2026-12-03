@@ -1,0 +1,7 @@
+.profile-head { margin: 21rpx 0 36rpx; gap: 28rpx; }
+.profile-avatar { width: 116rpx; height: 116rpx; font-size: 34rpx; }
+.profile-link { text-align: left; width: 100%; margin-top: 25rpx; }
+.profile-cards { display: grid; grid-template-columns: 1fr 1fr; margin-top: 25rpx; }
+.profile-cards button { display: flex; flex-direction: column; align-items: flex-start; text-align: left; min-height: 165rpx; }
+.profile-cards button + button { padding-left: 32rpx; border-left: 1rpx solid var(--line); }
+.profile-cards lab-icon { color: var(--gold); margin-bottom: 13rpx; }

@@ -1,0 +1,11 @@
+.switcher { margin: 20rpx 0 27rpx; }
+.categories { margin-bottom: 13rpx; }
+
+.message { align-items: flex-start; min-height: 128rpx; padding: 25rpx 0; }
+.message-icon { border-radius: 20rpx; background: var(--gold-dim); color: var(--gold); width: 64rpx; height: 64rpx; }
+.dot { flex-shrink: 0; margin-top: 15rpx; width: 9rpx; height: 9rpx; border-radius: 50%; background: var(--gold); }
+.stamp { margin-top: 16rpx; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.thread-meta { display: flex; align-items: flex-end; flex-direction: column; gap: 14rpx; }
+.thread-count { min-width: 29rpx; line-height: 29rpx; text-align: center; padding: 0 6rpx; background: var(--gold); color: #221b11; border-radius: 20rpx; font-size: 18rpx; }
+.mark, .chat-notice { margin-top: 40rpx; width: 100%; }

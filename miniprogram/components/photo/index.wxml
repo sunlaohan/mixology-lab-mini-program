@@ -1,0 +1,5 @@
+<view class="frame {{variant}} {{tone}}">
+  <lab-image wx:if="{{src && !failed}}" class="photo" src="{{src}}" mode="aspectFill" lazy-load="{{lazy}}" bind:error="onError" />
+  <view wx:else class="placeholder"><lab-icon name="glass" /></view>
+  <slot />
+</view>

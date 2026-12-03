@@ -1,0 +1,79 @@
+<block wx:if="{{allowed}}">
+  <lab-nav title="{{mode === 'share' ? '分享配方' : preview ? '草稿预览' : recipe ? '配方 · ' + recipe.name : '配方'}}" back />
+  <view wx:if="{{!recipe}}" class="page empty">
+    <view class="badge"><lab-icon name="lock" size="{{48}}" /></view>
+    <text class="section-title">这份配方暂时无法查看</text>
+    <text class="small muted">你可以返回发现，看看其他配方。</text>
+    <lab-button variant="primary" class="primary" bind:press="home">返回发现</lab-button>
+  </view>
+  <view wx:elif="{{mode === 'share'}}" class="page with-dock">
+    <text class="title">把灵感分享出去。</text>
+    <text class="lead">邀请朋友看看这份配方。</text>
+    <view class="surface section">
+      <lab-photo class="hero" variant="detail" src="{{recipe.displayCover}}" tone="{{recipe.art}}" />
+      <text class="section-title section">{{recipe.name}}</text>
+      <text class="lead">{{recipe.authorName}} · {{recipe.level}} · {{recipe.time}} 分钟</text>
+    </view>
+    <view class="dock">
+      <lab-button bind:press="open">查看配方</lab-button>
+      <lab-button variant="primary" class="primary grow" open-type="share">分享给好友</lab-button>
+    </view>
+  </view>
+  <view wx:else class="page with-dock">
+    <lab-notice wx:if="{{preview}}" class="preview">草稿预览 · 试做进度独立记录</lab-notice>
+    <lab-photo class="hero" variant="detail" src="{{recipe.displayCover}}" tone="{{recipe.art}}">
+      <lab-chip wx:if="{{recipe.author === 'official'}}" selected class="hero-badge">官方配方</lab-chip>
+    </lab-photo>
+    <text wx:if="{{recipe.english}}" class="lang block english">{{recipe.english}}</text>
+    <text class="title serif recipe-name">{{recipe.name}}</text>
+    <view wx:if="{{preview}}" class="row gap creator"><view class="avatar">{{creator.avatar}}</view><text>{{creator.name}}</text></view>
+    <view wx:else class="row between">
+      <button class="native-button row gap creator" bindtap="author">
+        <lab-image wx:if="{{creator.avatarImage}}" class="avatar" src="{{creator.avatarImage}}" mode="aspectFill" />
+        <view wx:else class="avatar {{creator.tone}}">{{creator.avatar}}</view>
+        <view><text class="block">{{creator.name}}</text><text class="micro muted">{{recipe.author === 'official' ? '调酒实验室编辑团队' : '查看创作者主页'}}</text></view>
+      </button>
+      <button class="native-button icon-btn" bindtap="more" aria-label="更多"><lab-icon name="more" /></button>
+    </view>
+    <text class="paragraph">{{recipe.intro}}</text>
+    <view class="metrics surface">
+      <view><text class="subheading">{{recipe.level}}</text><text class="micro muted">难度</text></view>
+      <view><text class="subheading">{{recipe.active}} 分钟</text><text class="micro muted">主动操作</text></view>
+      <view><text class="subheading">{{recipe.time}} 分钟</text><text class="micro muted">预计总耗时</text></view>
+    </view>
+    <view class="row wrap gap attributes">
+      <lab-chip>{{recipe.base}}</lab-chip><lab-chip wx:for="{{recipe.tastes}}" wx:key="*this">{{item}}</lab-chip>
+    </view>
+    <view class="section">
+      <view class="row between">
+        <text class="section-title">材料用量</text>
+        <view class="row servings">
+          <button class="native-button" disabled="{{servings === 1}}" bindtap="servings" data-change="-1" aria-label="减少份数"><lab-icon name="minus" /></button>
+          <text>{{servings}} 份</text>
+          <button class="native-button" disabled="{{servings === 4}}" bindtap="servings" data-change="1" aria-label="增加份数"><lab-icon name="plus" /></button>
+        </view>
+      </view>
+      <text class="small muted">{{servings > 1 ? '材料已换算，容器不足时请分批操作。' : '标准 1 份 · 可调整为 1–4 份'}}</text>
+      <view wx:for="{{materials}}" wx:key="id" class="list-row between"><text>{{item.name}}</text><text class="muted">{{item.amount}}</text></view>
+    </view>
+    <view class="section">
+      <text class="section-title">所需工具</text>
+      <view class="row wrap gap attributes"><lab-chip wx:for="{{recipe.tools}}" wx:key="*this">{{item}}</lab-chip></view>
+    </view>
+    <view class="section">
+      <text class="section-title">制作步骤</text>
+      <view wx:for="{{recipe.steps}}" wx:key="id" class="list-row row gap"><text class="gold small">{{index + 1}}</text><text class="grow">{{item.title}}</text><text wx:if="{{item.seconds}}" class="muted small">{{item.seconds}} 秒</text></view>
+    </view>
+    <button wx:if="{{!preview}}" class="native-button list-row section" bindtap="comments">
+      <lab-icon name="chat" /><text class="grow">交流与心得</text><lab-icon name="next" />
+    </button>
+    <view class="dock">
+      <block wx:if="{{!preview}}">
+        <button class="native-button icon-btn {{liked ? 'gold' : ''}}" bindtap="tapLike" aria-label="{{liked ? '取消点赞' : '点赞'}}"><lab-icon name="{{liked ? 'liked' : 'like'}}" /></button>
+        <button class="native-button icon-btn {{favorite ? 'gold pressed' : ''}}" bindtap="tapFavorite" aria-label="{{favorite ? '取消收藏' : '收藏'}}"><lab-icon name="bookmark" /></button>
+        <button class="native-button icon-btn" bindtap="sharePage" aria-label="分享"><lab-icon name="share" /></button>
+      </block>
+      <lab-button variant="primary" trailing-icon="arrow" class="primary grow" bind:press="prepare"><text>{{canResume ? '继续制作' : preview ? '试做配方' : '开始制作'}}</text></lab-button>
+    </view>
+  </view>
+</block>

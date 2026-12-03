@@ -1,0 +1,65 @@
+<block wx:if="{{allowed}}">
+  <lab-nav title="{{title}}" back intercept-back bind:back="goBack" />
+  <view wx:if="{{!recipe}}" class="page empty">
+    <view class="badge"><lab-icon name="time" size="{{52}}" /></view>
+    <text class="subheading">没有可继续的制作</text>
+    <lab-button variant="primary" class="primary" bind:press="home">返回发现</lab-button>
+  </view>
+  <view wx:elif="{{mode === 'prep'}}" class="page with-dock">
+    <text class="title">先准备，再开始。</text>
+    <text class="lead">{{recipe.name}} · {{servings}} 份 · {{recipe.steps.length}} 个步骤</text>
+    <view class="section row between"><text class="section-title">材料核对</text><text class="micro muted">逐项确认已备齐</text></view>
+    <button wx:for="{{materials}}" wx:key="id" class="native-button list-row check-row" data-id="{{item.id}}" bindtap="toggleMaterial" aria-label="{{item.name}} {{item.checked ? '已备齐' : '未确认'}}">
+      <view class="check {{item.checked ? 'checked' : ''}}">✓</view>
+      <text class="grow">{{item.name}}</text><text class="small muted">{{item.amount}}</text>
+    </button>
+    <button class="native-button notice tool-check" bindtap="toggleTools">
+      <view class="check {{toolsReady ? 'checked' : ''}}">✓</view>
+      <view class="grow"><text class="block">工具已准备好</text><text class="micro muted" wx:for="{{recipe.tools}}" wx:key="*this">{{index ? '、' : ''}}{{item}}</text></view>
+    </button>
+    <text wx:if="{{servings > 1}}" class="lead small">材料已换算，容器不足时请分批操作。</text>
+    <view class="dock">
+      <lab-button variant="primary" class="primary" disabled="{{!ready}}" bind:press="begin">{{ready ? '开始分步制作' : '请先确认全部材料与工具'}}</lab-button>
+    </view>
+  </view>
+  <view wx:elif="{{mode === 'steps'}}" class="page with-dock">
+    <view class="row between gap">
+      <view><text class="subheading">{{recipe.name}}</text><text class="small muted">{{trial ? '草稿试做' : '操作中'}} · {{servings}} 份</text></view>
+      <text class="gold">{{stepNumber}}</text>
+    </view>
+    <view class="row progress" aria-label="步骤目录">
+      <button wx:for="{{progress}}" wx:key="id" class="native-button progress-button grow" data-index="{{index}}" bindtap="chooseStep" aria-label="第 {{index + 1}} 步">
+        <view class="{{item.active ? 'current' : item.done ? 'done' : ''}}" />
+      </button>
+    </view>
+    <lab-photo class="step-art" variant="step" src="{{stepPhoto}}" tone="{{recipe.art}}" />
+    <text class="section-title serif section">{{step.title}}</text>
+    <text class="paragraph lead">{{step.description}}</text>
+    <lab-notice wx:if="{{usages}}" class="section"><lab-icon name="glass" /><text>{{usages}}</text></lab-notice>
+    <view wx:if="{{step.seconds}}" class="row gap surface timer">
+      <view class="gold"><lab-icon name="time" /></view>
+      <text class="grow digits">{{digits}}</text>
+      <lab-chip interactive wx:if="{{timerReset}}" class="chip-host" bind:press="resetTimer">重置</lab-chip>
+      <lab-chip interactive tone="raised" bind:press="toggleTimer">{{timerLabel}}</lab-chip>
+    </view>
+    <view class="dock">
+      <lab-button disabled="{{!index}}" bind:press="previous">上一步</lab-button>
+      <lab-button variant="primary" trailing-icon="arrow" class="primary grow" bind:press="next"><text>{{last ? '完成制作' : '确认完成这一步'}}</text></lab-button>
+    </view>
+  </view>
+  <view wx:else class="page with-dock">
+    <text class="lang">MADE BY YOU</text>
+    <text class="title serif done-title">这一杯，
+有你的手艺。</text>
+    <lab-photo class="step-art" variant="result" src="{{resultPhoto}}" tone="{{recipe.art}}" />
+    <text class="section-title section">{{recipe.name}}</text>
+    <text class="small muted">{{servings}} 份 · 版本 {{recipe.version}} · {{record.trial ? '试做完成' : '制作已完成'}}</text>
+    <view class="notice section"><lab-icon name="check" /><view class="grow">{{record.trial ? '本次为草稿试做' : record.saved ? '已保存到本机制作记录' : '可以登录保存这次制作'}}</view></view>
+    <view class="dock stacked">
+      <lab-button variant="primary" wx:if="{{record.trial}}" class="primary" bind:press="goBack">返回草稿</lab-button>
+      <lab-button variant="primary" wx:elif="{{record.saved}}" class="primary" bind:press="comments">写下制作心得</lab-button>
+      <lab-button variant="primary" wx:else class="primary" bind:press="save">保存这次制作</lab-button>
+      <lab-button variant="text" compact wx:if="{{!record.trial}}" bind:press="home">返回发现</lab-button>
+    </view>
+  </view>
+</block>

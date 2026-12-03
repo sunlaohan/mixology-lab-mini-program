@@ -1,0 +1,94 @@
+page {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--text-font);
+  font-size: var(--font-body);
+  line-height: 1.5;
+}
+
+view, text, button, input, textarea, image, scroll-view, swiper { box-sizing: border-box; }
+.native-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  width: auto;
+  max-width: none;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  background: transparent;
+  border-radius: 0;
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: inherit;
+}
+.native-button::after { border: 0; }
+.native-button[disabled] { color: var(--muted); background: var(--surface); opacity: .75; }
+image { display: block; }
+.page { padding: 20rpx var(--space-24) 64rpx; }
+.with-tabs { padding-bottom: calc(132rpx + var(--safe-bottom)); }
+.with-dock { padding-bottom: calc(146rpx + var(--safe-bottom)); }
+.row { display: flex; align-items: center; }
+.wrap { flex-wrap: wrap; }
+.between { justify-content: space-between; }
+.grow { flex: 1; min-width: 0; }
+.gap { gap: 16rpx; }
+.small-gap { gap: 10rpx; }
+.stack { display: flex; flex-direction: column; gap: 20rpx; }
+.block { display: block; }
+.title { display: block; font-size: var(--font-title); line-height: 1.2; font-weight: 600; letter-spacing: -.6rpx; }
+.serif { font-family: var(--display-font); font-weight: 500; }
+.section-title { display: block; font-size: var(--font-section); font-weight: 600; }
+.subheading { display: block; font-size: 28rpx; font-weight: 600; }
+.lead { display: block; margin-top: 14rpx; color: var(--secondary); font-size: 24rpx; }
+.muted { color: var(--muted); }
+.gold { color: var(--gold); }
+.small { font-size: var(--font-small); }
+.micro { font-size: var(--font-caption); }
+.paragraph { display: block; white-space: pre-wrap; color: var(--secondary); }
+.section { margin-top: var(--space-24); }
+.surface { background: var(--surface); border-radius: var(--radius-md); padding: var(--space-12); }
+.notice { display: flex; align-items: center; gap: 18rpx; background: var(--surface); border-radius: 20rpx; padding: 18rpx 22rpx; color: var(--secondary); font-size: 21rpx; }
+.icon-btn { flex-shrink: 0; width: 74rpx; height: 74rpx; border-radius: 22rpx; }
+.icon-btn.pressed { background: var(--surface); }
+.field {
+  width: 100%; background: var(--surface); color: var(--text);
+  min-height: 76rpx; border: 1rpx solid var(--line); padding: 16rpx 20rpx;
+  border-radius: var(--radius-sm); font-size: 25rpx;
+}
+textarea.field { min-height: 144rpx; height: 144rpx; }
+.field-hint { color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28rpx 18rpx; }
+.dock {
+  position: fixed; z-index: 8; left: 0; right: 0; bottom: 0;
+  display: flex; gap: 18rpx; align-items: center;
+  padding: var(--space-8) var(--space-24) calc(20rpx + var(--safe-bottom));
+  background: var(--bg);
+}
+.dock > .primary:only-child { width: 100%; }
+.dock.stacked { flex-direction: column; align-items: stretch; gap: 4rpx; }
+.list-row {
+  display: flex; align-items: center; text-align: left; gap: 18rpx;
+  width: 100%; padding: 22rpx 0; min-height: 92rpx; border-bottom: 1rpx solid var(--line);
+}
+.avatar {
+  display: flex; flex-shrink: 0; align-items: center; justify-content: center;
+  width: 74rpx; height: 74rpx; border-radius: 50%; color: var(--text);
+  background: #495447;
+}
+.avatar.clay { background: #654c3d; }
+.avatar.blue { background: #46565b; }
+.empty {
+  text-align: center; min-height: 48vh; display: flex;
+  flex-direction: column; justify-content: center; align-items: center; gap: 20rpx;
+}
+.empty .badge { margin-bottom: 12rpx; }
+.badge {
+  display: flex; align-items: center; justify-content: center; width: 118rpx;
+  height: 118rpx; border-radius: 50%; background: var(--gold-dim); color: var(--gold);
+}
+.check { flex-shrink: 0; width: 42rpx; height: 42rpx; border: 1rpx solid var(--line); border-radius: 12rpx; background: var(--surface); color: transparent; text-align: center; line-height: 40rpx; }
+.check.checked { color: var(--bg); border-color: var(--gold); background: var(--gold); }
+.lang { color: var(--gold); letter-spacing: 3.5rpx; font-size: 18rpx; }
+.danger { color: var(--danger); }

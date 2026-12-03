@@ -1,0 +1,15 @@
+.big { width: 120rpx; height: 120rpx; font-size: 35rpx; }
+.author-head { gap: 26rpx; }
+.metrics > view { flex: 1; }
+.author-recipes { margin-top: 25rpx; }
+.recipe-preview { justify-content: flex-start; text-align: left; width: 100%; }
+.thumb { width: 127rpx; height: 127rpx; flex-shrink: 0; }
+.comment { padding-top: 29rpx; padding-bottom: 24rpx; border-bottom: 1rpx solid var(--line); }
+.comment .paragraph, .comment > button, .comment .reply { margin: 14rpx 0 0 90rpx; }
+.send { width: 90rpx; padding: 0; }
+.bubble-row { gap: 14rpx; align-items: flex-start; margin-bottom: 20rpx; }
+.bubble-row.own { justify-content: flex-end; }
+.bubble { max-width: 82%; text-align: left; }
+.own .bubble { background: var(--gold-dim); }
+.bubble-row .avatar { width: 54rpx; height: 54rpx; }
+.bubble-row .thumb { width: 110rpx; height: 110rpx; }

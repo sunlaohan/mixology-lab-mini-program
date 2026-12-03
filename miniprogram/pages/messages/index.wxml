@@ -1,0 +1,43 @@
+<block wx:if="{{allowed}}">
+  <lab-nav />
+  <view class="page with-tabs">
+    <text class="title">{{mode === '通知' && loggedIn ? '通知' : '消息'}}</text>
+    <text class="lead">{{mode === '通知' ? '重要的更新，都有清楚的来处。' : '从一份配方，聊到共同的风味。'}}</text>
+    <view wx:if="{{!loggedIn}}" class="empty">
+      <view class="badge"><lab-icon name="messages" size="{{51}}" /></view>
+      <text class="section-title">登录后查看消息</text>
+      <text class="small muted">在这里查看作品动态和互动通知。</text>
+      <lab-button variant="primary" class="primary" bind:press="login">登录调酒实验室</lab-button>
+    </view>
+    <block wx:else>
+      <lab-notice wx:if="{{loadError}}" class="chat-notice"><text class="grow">消息暂时无法加载</text><lab-button compact bind:press="reload">重试</lab-button></lab-notice>
+      <view class="row switcher gap">
+        <lab-chip interactive selected="{{mode === '私信'}}" class="grow chip-host" data-mode="私信" bind:press="select">私信</lab-chip>
+        <lab-chip interactive selected="{{mode === '通知'}}" class="grow chip-host" data-mode="通知" bind:press="select">通知</lab-chip>
+      </view>
+      <block wx:if="{{mode === '通知'}}">
+        <view class="row wrap small-gap categories">
+          <lab-chip interactive selected="{{category === item.name}}" compact wx:for="{{categories}}" wx:key="name" class="chip-host" data-category="{{item.name}}" bind:press="filter">{{item.name}}{{item.count ? ' ' + item.count : ''}}</lab-chip>
+        </view>
+        <button wx:for="{{notices}}" wx:key="id" class="native-button list-row message" data-id="{{item.id}}" bindtap="open">
+          <view class="avatar message-icon"><lab-icon name="{{item.icon}}" /></view>
+          <view class="grow">
+            <text class="block">{{item.title}}</text><text class="block small muted truncate">{{item.summary}}</text><text class="block stamp micro muted">{{item.category}} · {{item.time}}</text>
+          </view>
+          <view wx:if="{{item.unread}}" class="dot" />
+        </button>
+        <view wx:if="{{!notices.length}}" class="empty"><text class="subheading">这里暂时没有通知</text></view>
+        <lab-button variant="text" wx:if="{{unread}}" class="mark" bind:press="allRead">全部已读</lab-button>
+      </block>
+      <block wx:else>
+        <button wx:for="{{threads}}" wx:key="id" class="native-button list-row message" data-id="{{item.id}}" bindtap="open">
+          <view class="avatar {{item.author.tone}}">{{item.author.avatar}}</view>
+          <view class="grow"><text class="block">{{item.author.name}}</text><text class="block small muted truncate">{{item.summary}}</text></view>
+          <view class="thread-meta"><text class="micro muted">{{item.time}}</text><text wx:if="{{item.unread}}" class="thread-count">{{item.unread}}</text></view>
+        </button>
+        <view wx:if="{{!threads.length}}" class="empty"><text class="subheading">暂时没有对话</text></view>
+
+      </block>
+    </block>
+  </view>
+</block>

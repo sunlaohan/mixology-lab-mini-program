@@ -1,0 +1,7 @@
+:host { min-width: 0; display: block; }
+.card { display: block; width: 100%; text-align: left; }
+.card-art { width: 100%; }
+.recipe-pill { position: absolute; top: 14rpx; left: 14rpx;  }
+.card-title { margin-top: 14rpx; font-size: 27rpx; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.english { font-size: 19rpx; color: var(--muted); line-height: 1.4; }
+.card-meta { color: var(--secondary); font-size: 19rpx; margin-top: 8rpx; }

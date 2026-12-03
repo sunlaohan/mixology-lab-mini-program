@@ -1,0 +1,9 @@
+<view class="tabs">
+  <button wx:for="{{items}}" wx:key="page" class="native-button tab {{selected === item.page ? 'selected' : ''}}" data-page="{{item.page}}" bindtap="select" aria-label="{{item.label}}">
+    <view class="indicator">
+      <lab-icon name="{{'tab-' + item.page + (selected === item.page ? '-selected' : '')}}" />
+      <text class="count" wx:if="{{item.page === 'messages' && unread}}">{{unread > 99 ? '99+' : unread}}</text>
+    </view>
+    <text>{{item.label}}</text>
+  </button>
+</view>

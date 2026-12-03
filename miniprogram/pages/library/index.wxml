@@ -1,0 +1,97 @@
+<template name="thumb">
+  <lab-photo class="thumb" variant="thumb" src="{{recipe.displayCover}}" tone="{{recipe.art}}" />
+</template>
+
+<block wx:if="{{allowed}}">
+  <lab-nav title="{{title}}" back />
+  <view wx:if="{{!loggedIn}}" class="page empty">
+    <view class="badge"><lab-icon name="lock" /></view>
+    <text class="section-title">登录后查看{{title}}</text>
+    <lab-button variant="primary" class="primary" bind:press="login">登录调酒实验室</lab-button>
+  </view>
+  <view wx:elif="{{mode === 'favorites'}}" class="page">
+    <text class="title">留住下一杯灵感。</text>
+    <text class="lead">收藏的配方，可以随时回来复做。</text>
+    <view wx:if="{{items.length}}" class="grid section"><recipe-card wx:for="{{items}}" wx:key="id" recipe="{{item}}" featured /></view>
+    <view wx:for="{{hiddenFavorites}}" wx:key="*this" class="notice section">
+      <lab-icon name="lock" /><view class="grow"><text class="block">这份配方暂时无法查看</text><text class="small muted">配方可能已下架或被屏蔽。</text></view><lab-chip interactive class="chip-host" data-id="{{item}}" bind:press="removeFavorite">移除</lab-chip>
+    </view>
+    <view wx:if="{{!items.length && !hiddenFavorites.length}}" class="empty">
+      <view class="badge"><lab-icon name="bookmark" /></view>
+      <text class="section-title">还没有收藏</text><lab-button variant="primary" class="primary" bind:press="discover">发现配方</lab-button>
+    </view>
+  </view>
+  <view wx:elif="{{mode === 'records'}}" class="page">
+    <text class="title">把每一次尝试记下来。</text>
+    <text class="lead">记录制作过程，也记住当时的风味。</text>
+    <view wx:for="{{items}}" wx:key="id" class="section">
+      <text class="small muted">{{item.date}}</text>
+      <button class="native-button surface row gap card" data-id="{{item.id}}" bindtap="record">
+        <template is="thumb" data="{{recipe: item.recipe}}" />
+        <view class="grow"><text class="subheading">{{item.recipe.name}}</text><text class="small muted">{{item.servings}} 份 · {{item.recipe.version}} · 本机已保存</text><text class="block small gold">回看制作过程 →</text></view>
+      </button>
+    </view>
+    <view wx:if="{{!items.length}}" class="empty">
+      <view class="badge"><lab-icon name="book" /></view>
+      <text class="section-title">还没有制作记录</text><lab-button variant="primary" class="primary" bind:press="discover">去做第一杯</lab-button>
+    </view>
+  </view>
+  <view wx:elif="{{mode === 'record' && record}}" class="page with-dock">
+    <text class="title serif">{{record.recipe.name}}</text>
+    <text class="lead">{{record.date}} · {{record.servings}} 份 · 配方 {{record.recipe.version}}</text>
+    <lab-notice class="section"><lab-icon name="check" /><text>已保存制作记录，回看时使用当时的配方版本。</text></lab-notice>
+    <view class="section">
+      <text class="section-title">制作过程</text>
+      <view wx:for="{{record.recipe.steps}}" wx:key="id" class="sample-step row gap">
+        <text class="check checked">✓</text><view><text class="block">{{item.title}}</text><text class="small muted">已确认完成</text></view>
+      </view>
+    </view>
+    <view class="dock stacked">
+      <lab-button variant="primary" wx:if="{{canRedo}}" class="primary" bind:press="redo">再做一次</lab-button>
+      <lab-button variant="text" compact bind:press="removeRecord">删除这条记录</lab-button>
+    </view>
+  </view>
+  <view wx:elif="{{mode === 'record'}}" class="page empty"><text class="section-title">这条记录暂时无法查看</text></view>
+  <view wx:elif="{{mode === 'review'}}" class="page">
+    <text class="title">待审核内容</text>
+    <lab-notice wx:if="{{reviewError}}" class="section"><text class="grow">{{reviewError}}</text><lab-button compact bind:press="loadQueue">刷新</lab-button></lab-notice>
+    <view wx:elif="{{!queue.length}}" class="empty"><text class="section-title">暂无待审核内容</text></view>
+    <view wx:for="{{queue}}" wx:key="id" class="surface section stack">
+      <text class="section-title">{{item.title}}</text>
+      <lab-photo wx:if="{{item.image}}" variant="detail" src="{{item.image}}" />
+      <text class="paragraph">{{item.detail}}</text>
+      <view wx:for="{{item.steps}}" wx:for-item="step" wx:key="title" class="stack">
+        <text class="subheading">{{step.title}}</text><text class="paragraph">{{step.description}}</text>
+        <lab-photo wx:if="{{step.image}}" variant="step" src="{{step.image}}" />
+      </view>
+      <view class="row gap">
+        <lab-button class="grow" data-id="{{item.id}}" data-kind="{{item.kind}}" data-approve="{{false}}" bind:press="reviewDecision">退回</lab-button>
+        <lab-button variant="primary" class="grow" data-id="{{item.id}}" data-kind="{{item.kind}}" data-approve="{{true}}" bind:press="reviewDecision">通过</lab-button>
+      </view>
+    </view>
+  </view>
+  <view wx:else class="page with-dock">
+    <text class="title">我的配方</text>
+    <text class="lead">从一点想法，到能复做的作品。</text>
+    <view class="row gap section">
+      <lab-chip interactive selected="{{tab === item.id}}" wx:for="{{tabs}}" wx:key="id" class="grow chip-host" data-tab="{{item.id}}" bind:press="select">{{item.name}}</lab-chip>
+    </view>
+    <view wx:for="{{items}}" wx:key="id" class="surface row gap card managed">
+      <button class="native-button row gap grow manage-link" data-id="{{item.id}}" bindtap="open">
+        <template is="thumb" data="{{recipe: item}}" />
+        <view class="grow">
+          <text class="subheading">{{item.name || '未命名配方'}}</text>
+          <text class="small muted">{{item.version}} · {{item.pending ? '本机待审核' : tab === 'drafts' ? '草稿' : tab === 'hidden' ? '已下架' : '已公开'}}</text>
+          <text class="block small gold">{{item.pending ? '查看审核进度' : tab === 'public' ? '查看配方' : '继续编辑'}} →</text>
+        </view>
+      </button>
+      <button wx:if="{{!item.pending}}" class="native-button icon-btn" data-id="{{item.id}}" bindtap="actions" aria-label="{{tab === 'drafts' ? '删除草稿' : '更多配方操作'}}"><lab-icon name="more" /></button>
+    </view>
+    <view wx:if="{{!items.length}}" class="empty">
+      <view class="badge"><lab-icon name="book" /></view>
+      <text class="section-title">{{tab === 'drafts' ? '还没有草稿' : tab === 'hidden' ? '还没有下架配方' : '还没有已发布配方'}}</text>
+      <text wx:if="{{tab === 'public'}}" class="small muted">完成编辑后，可提交配方审核。</text>
+    </view>
+    <view class="dock"><lab-button variant="primary" trailing-icon="plus-dark" class="primary" bind:press="create"><text>创建新配方</text></lab-button></view>
+  </view>
+</block>

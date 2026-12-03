@@ -1,0 +1,5 @@
+.card { width: 100%; margin-top: 14rpx; text-align: left; }
+.managed { margin-top: 20rpx; }
+.manage-link { text-align: left; justify-content: flex-start; }
+.thumb { width: 125rpx; height: 126rpx; flex-shrink: 0; }
+.sample-step { margin-top: 26rpx; }

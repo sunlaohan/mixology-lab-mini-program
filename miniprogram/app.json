@@ -1,0 +1,56 @@
+{
+  "pages": [
+    "pages/home/index",
+    "pages/community/index",
+    "pages/messages/index",
+    "pages/profile/index",
+    "pages/find/index",
+    "pages/recipe/index",
+    "pages/make/index",
+    "pages/social/index",
+    "pages/library/index",
+    "pages/editor/index",
+    "pages/account/index"
+  ],
+  "window": {
+    "navigationStyle": "custom",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#111413",
+    "backgroundTextStyle": "light"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#829087",
+    "selectedColor": "#e9b674",
+    "backgroundColor": "#171d19",
+    "list": [
+      {
+        "pagePath": "pages/home/index",
+        "text": "调酒"
+      },
+      {
+        "pagePath": "pages/community/index",
+        "text": "品鉴室"
+      },
+      {
+        "pagePath": "pages/messages/index",
+        "text": "消息"
+      },
+      {
+        "pagePath": "pages/profile/index",
+        "text": "我的"
+      }
+    ]
+  },
+  "usingComponents": {
+    "lab-nav": "/components/navbar/index",
+    "lab-icon": "/components/ui-icon/index",
+    "recipe-card": "/components/recipe-card/index",
+    "lab-image": "/components/cloud-image/index",
+    "lab-button": "/components/button/index",
+    "lab-chip": "/components/chip/index",
+    "lab-photo": "/components/photo/index",
+    "lab-notice": "/components/notice/index"
+  },
+  "sitemapLocation": "sitemap.json"
+}

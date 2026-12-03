@@ -1,0 +1,41 @@
+<block wx:if="{{allowed}}">
+  <lab-nav />
+  <view class="page with-tabs">
+    <view class="row between gap">
+      <view class="grow"><text class="title">灵感，来自彼此。</text><text class="lead">分享配方，也认识同样热爱调酒的人。</text></view>
+      <lab-button variant="primary" compact class="primary create" bind:press="create" aria-label="创建配方"><lab-icon name="plus-dark" /></lab-button>
+    </view>
+    <view class="row between feed-tabs">
+      <view class="row small-gap">
+        <lab-chip interactive selected="{{mode === item}}" wx:for="{{tabs}}" wx:key="*this" class="chip-host" data-mode="{{item}}" bind:press="select">{{item}}</lab-chip>
+      </view>
+      <button class="native-button icon-btn" bindtap="search" aria-label="搜索社区配方"><lab-icon name="search-light" /></button>
+    </view>
+    <view wx:for="{{items}}" wx:key="id" class="feed">
+      <button class="native-button row gap feed-author" data-id="{{item.author}}" bindtap="author">
+        <lab-image wx:if="{{item.creator.avatarImage}}" class="avatar" src="{{item.creator.avatarImage}}" mode="aspectFill" />
+        <view wx:else class="avatar {{item.creator.tone}}">{{item.creator.avatar}}</view>
+        <view><text class="block">{{item.creator.name}}</text><text class="micro muted">分享了一个配方</text></view>
+      </button>
+      <button class="native-button feed-cover" data-id="{{item.id}}" bindtap="open" aria-label="{{item.name}}">
+        <lab-photo class="feed-frame" variant="feed" src="{{item.displayCover}}" tone="{{item.art}}">
+          <lab-chip class="feed-pill">{{item.level}} · {{item.time}} 分钟</lab-chip>
+        </lab-photo>
+      </button>
+      <text class="section-title serif">{{item.id === 'orange' ? '给周末一点橙色的灵感' : item.name}}</text>
+      <text class="small muted">{{item.name}} · {{item.flavor}}</text>
+      <view class="row gap feed-actions">
+        <button class="native-button row small-gap {{item.liked ? 'gold' : ''}}" data-id="{{item.id}}" data-author="{{item.author}}" bindtap="like" aria-label="{{item.liked ? '取消点赞' : '点赞'}}"><lab-icon name="{{item.liked ? 'liked' : 'feed-like'}}" /><text>{{item.likeCount || 0}}</text></button>
+        <button class="native-button row small-gap" data-id="{{item.id}}" bindtap="comments" aria-label="查看交流"><lab-icon name="chat" /><text>{{item.commentTotal}}</text></button>
+        <button class="native-button open-recipe gold" data-id="{{item.id}}" bindtap="open">查看配方</button>
+      </view>
+    </view>
+    <view wx:if="{{!items.length}}" class="empty">
+      <view class="badge"><lab-icon name="chat" size="{{48}}" /></view>
+      <text class="subheading">{{loadError ? '暂时没有加载出来' : '这里还没有新配方'}}</text>
+      <lab-button wx:if="{{loadError}}" bind:press="retry">重试</lab-button>
+      <lab-button wx:elif="{{mode === '关注'}}" bind:press="reset">查看推荐</lab-button>
+      <lab-button wx:else bind:press="create">分享配方</lab-button>
+    </view>
+  </view>
+</block>
