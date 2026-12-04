@@ -1,0 +1,55 @@
+<template name="lines">
+  <view class="lines">
+    <view class="skeleton-fill line primary" />
+    <view class="skeleton-fill line secondary" />
+  </view>
+</template>
+
+<template name="avatar-line">
+  <view class="avatar-line">
+    <view class="skeleton-fill avatar" />
+    <template is="lines" />
+  </view>
+</template>
+
+<view class="skeleton {{light ? 'light' : ''}}" aria-role="status" aria-label="正在加载">
+  <view class="skeleton-pulse {{layout}}" aria-hidden="true">
+    <block wx:if="{{layout === 'grid' || layout === 'portrait'}}">
+      <view wx:for="{{cards}}" wx:key="*this" class="card">
+        <view class="skeleton-fill image card-image" />
+        <template is="lines" />
+      </view>
+    </block>
+    <block wx:elif="{{layout === 'feed'}}">
+      <template is="avatar-line" />
+      <view class="skeleton-fill image hero" />
+      <template is="lines" />
+    </block>
+    <block wx:elif="{{layout === 'recipe' || layout === 'article'}}">
+      <template wx:if="{{layout === 'article'}}" is="lines" />
+      <view class="skeleton-fill image hero" />
+      <template wx:if="{{layout === 'recipe'}}" is="lines" />
+      <view wx:for="{{rows}}" wx:key="*this" class="skeleton-fill line paragraph" />
+    </block>
+    <block wx:elif="{{layout === 'profile'}}">
+      <template is="avatar-line" />
+      <view class="skeleton-fill image profile-card" />
+      <view wx:for="{{rows}}" wx:key="*this" class="skeleton-fill line paragraph" />
+    </block>
+    <block wx:elif="{{layout === 'form'}}">
+      <view wx:for="{{rows}}" wx:key="*this" class="field-row">
+        <view class="skeleton-fill line primary" />
+        <view class="skeleton-fill image field" />
+      </view>
+    </block>
+    <block wx:elif="{{layout === 'chat'}}">
+      <view wx:for="{{rows}}" wx:key="*this" class="avatar-line chat-row {{index % 2 ? 'own' : ''}}">
+        <view class="skeleton-fill avatar" />
+        <view class="skeleton-fill image bubble" />
+      </view>
+    </block>
+    <block wx:else>
+      <view wx:for="{{rows}}" wx:key="*this" class="list-row"><template is="avatar-line" /></view>
+    </block>
+  </view>
+</view>

@@ -3,5 +3,7 @@
 .manage-link { --list-item-block-padding: 0px; }
 .manage-link.with-action { --list-item-accessory-gap: var(--tap-target); }
 .manage-action { position: absolute; right: calc(var(--space-12) + var(--list-item-arrow-width)); top: 50%; transform: translateY(-50%); }
+.draft-actions { flex-shrink: 0; }
+.draft-action-icon { width: 20px; height: 20px; }
 .thumb { width: 125rpx; height: 126rpx; flex-shrink: 0; }
 .sample-step { margin-top: 26rpx; }

@@ -47,7 +47,7 @@ function fixture(getPhoneNumber) {
     return auth.handle({ action, ...data }, caller, identity, `wx-${caller}`);
   };
   const advance = ms => { now += ms; };
-  return { docs, call, authorize: auth.authorize, security: auth.security, advance };
+  return { docs, call, authorize: auth.authorize, security: auth.security, accountForWechat: auth.accountForWechat, advance };
 }
 
 test('注册保留微信账号 ID，用户名大小写不重复，密码可用于另一个微信', async () => {
@@ -148,4 +148,83 @@ test('并发注册同一个账号只会成功一次', async () => {
   const outcomes = await Promise.all([f.call('accountCreate', data), f.call('accountCreate', data, secondWechat)]);
   assert.equal(outcomes.filter(result => result.ok).length, 1);
   assert.equal(outcomes.find(result => !result.ok).code, 'ACCOUNT_USERNAME_TAKEN');
+});
+
+test('修改账号验证当前密码，原账号失效，新的手机号需授权且归属不变', async () => {
+  const phone = '13900000001';
+  const f = fixture(async () => ({ phoneInfo: { countryCode: '86', purePhoneNumber: phone } }));
+  const created = await f.call('accountCreate', { username: name, password, agreed: true });
+  await f.call('accountCreate', { username: 'other_account', password, agreed: true }, secondWechat);
+  const change = (session, username, currentPassword = password) =>
+    f.call('accountChangeUsername', { session, username, currentPassword });
+  assert.equal((await change(created.session, 'new_name', 'wrong-password')).ok, false);
+  assert.equal((await change(created.session, 'OTHER_ACCOUNT')).code, 'ACCOUNT_USERNAME_TAKEN');
+  const renamed = await change(created.session, 'NewMixer_02');
+  assert.equal(renamed.username, 'NewMixer_02');
+  assert.equal(await f.authorize(created.session, owner), null);
+  assert.equal((await f.call('accountLogin', { username: name, password }, thirdWechat)).ok, false);
+  assert.equal((await f.authorize(renamed.session, owner)).accountId, owner);
+  assert.equal((await f.call('accountRecover', { method: 'wechat' })).username, 'NewMixer_02');
+  assert.equal((await change(renamed.session, phone)).code, 'ACCOUNT_PHONE_AUTHORIZATION_REQUIRED');
+  await f.call('accountWechatPhone', { code: 'phone-consent' });
+  const changedToPhone = await change(renamed.session, `+86${phone}`);
+  assert.equal(changedToPhone.username, phone);
+  assert.equal((await f.authorize(changedToPhone.session, owner)).accountId, owner);
+  const security = await f.security(owner, owner);
+  assert.equal(security.hasPassword, true);
+  assert.equal(security.password, undefined);
+  assert.match(security.wechatBindingLabel, /^[0-9A-F]{8}$/);
+});
+
+test('换绑兼容旧账号，要求确认和密码，旧微信退出且账号归属不变', async () => {
+  const f = fixture();
+  const created = await f.call('accountCreate', { username: name, password, agreed: true });
+  for (const [id, row] of f.docs) {
+    if (row.kind === 'account-wechat-binding') f.docs.delete(id);
+    if (row.kind === 'account-credential') delete row.wechat;
+  }
+  const old = await f.call('accountWechat');
+  const initialSecurity = await f.security(owner, owner);
+  const login = await f.call('accountLogin', { username: name, password }, secondWechat);
+  const params = { session: login.session, currentPassword: password };
+  assert.equal((await f.call('accountRebindWechat', params, secondWechat)).ok, false);
+  assert.equal((await f.call('accountRebindWechat', { ...params, confirmed: true, currentPassword: 'wrong-password' }, secondWechat)).ok, false);
+  assert.equal((await f.call('accountRebindWechat', { currentPassword: password, confirmed: true }, secondWechat)).code, 'AUTH_SESSION_EXPIRED');
+  assert.equal(await f.accountForWechat(owner), owner);
+
+  const changed = await f.call('accountRebindWechat', { ...params, confirmed: true }, secondWechat);
+  assert.equal(changed.ok, true);
+  assert.equal((await f.authorize(changed.session, secondWechat)).accountId, owner);
+  assert.equal(await f.authorize(old.session, owner), null);
+  assert.equal(await f.authorize(created.session, owner), null);
+  assert.equal(await f.authorize(login.session, secondWechat), null);
+  assert.equal((await f.call('accountRecover', { method: 'wechat' })).code, 'ACCOUNT_WECHAT_UNKNOWN');
+  assert.equal((await f.call('accountRecover', { method: 'wechat' }, secondWechat)).username, name);
+  assert.equal((await f.call('accountRecover', { method: 'code', recoveryCode: created.recoveryCode }, thirdWechat)).username, name);
+  const quick = await f.call('accountWechat', {}, secondWechat);
+  assert.equal((await f.authorize(quick.session, secondWechat)).accountId, owner);
+  const oldWechat = await f.call('accountWechat');
+  assert.notEqual((await f.authorize(oldWechat.session, owner)).accountId, owner);
+  const security = await f.security(owner, secondWechat);
+  assert.equal(security.canRecoverWithCurrentWechat, true);
+  assert.notEqual(security.wechatBindingLabel, initialSecurity.wechatBindingLabel);
+});
+
+test('换绑保护微信已用账号，并发换绑只有一次成功', async () => {
+  const f = fixture();
+  await f.call('accountCreate', { username: name, password, agreed: true });
+  const occupied = await f.call('accountWechat', {}, thirdWechat);
+  const change = async caller => {
+    const login = await f.call('accountLogin', { username: name, password }, caller);
+    return f.call('accountRebindWechat', { session: login.session, currentPassword: password, confirmed: true }, caller);
+  };
+  assert.equal((await change(thirdWechat)).code, 'ACCOUNT_WECHAT_OCCUPIED');
+  assert.equal((await f.authorize(occupied.session, thirdWechat)).accountId, thirdWechat);
+  const candidates = [secondWechat, 'd'.repeat(64)];
+  const outcomes = await Promise.all(candidates.map(change));
+  assert.equal(outcomes.filter(result => result.ok).length, 1);
+  const winner = candidates[outcomes.findIndex(result => result.ok)];
+  const loser = candidates.find(candidate => candidate !== winner);
+  assert.equal(await f.accountForWechat(winner), owner);
+  assert.equal(await f.accountForWechat(loser), loser);
 });

@@ -2,16 +2,17 @@ const catalog = require('./catalog');
 const cloud = require('./cloud');
 const { showError } = require('./feedback');
 const KEY = 'omm-local-v1';
+const unavailableBuiltInsKey = 'mixology:unavailable-built-ins';
 const SESSION_TIMEOUT = 24 * 60 * 60 * 1000;
 const clone = value => JSON.parse(JSON.stringify(value));
 
 function defaults() {
   return {
-    age: 'unknown', loggedIn: false,
+    loggedIn: false,
     profile: { name: '调酒师', bio: '', avatar: '' },
     likes: [], favorites: [], follows: [], blocks: [],
     noticesRead: [], chatReads: {}, mutedThreads: [],
-    drafts: [], published: [], records: [], reports: [],
+    drafts: [], published: [], reviewStatuses: [], records: [], reports: [],
     comments: [], session: null, lastCompletion: null, privacy: '所有人'
   };
 }
@@ -20,16 +21,25 @@ let cached;
 let account = null;
 let signingIn = null;
 let sending = null;
+let disconnecting = null;
 let schedule;
 let resolvingConflict = false;
 const syncedFields = ['profile', 'likes', 'favorites', 'follows', 'blocks', 'noticesRead', 'chatReads', 'mutedThreads', 'drafts', 'records', 'reports', 'privacy'];
 let publicRecipes = [];
 let publicFetch = null;
 let catalogRefreshedAt = 0;
+let unavailableBuiltIns;
+let catalogRevision = 0;
+let ownedRecipeRequest = 0;
+
+function invalidateCatalog() {
+  catalogRefreshedAt = 0;
+  publicFetch = null;
+}
 
 function read() {
   if (!cached) cached = { ...defaults(), ...(wx.getStorageSync(KEY) || {}) };
-  if (cloud.enabled && !account && cached.loggedIn) cached = { ...defaults(), age: cached.age };
+  if (cloud.enabled && !account && cached.loggedIn) cached = defaults();
   return cached;
 }
 
@@ -44,16 +54,18 @@ function write(patch) {
       schedule = setTimeout(() => flushCloud().catch(() => {}), 450);
     } else {
       wx.setStorageSync(KEY, next);
+      cached = next;
     }
   } catch (error) {
     showError('本机存储空间不足');
     throw error;
   }
-  cached = next;
-  return next;
+  if (patch.profile) invalidateCatalog();
+  return cached;
 }
 
 function persistAccount(state, metadata) {
+  if (metadata.systemAdmin) state = { ...state, profile: { ...state.profile, name: catalog.authors.official.name } };
   wx.setStorageSync(metadata.key, { state, versions: metadata.versions, dirty: metadata.dirty });
   account = metadata;
   cached = state;
@@ -75,13 +87,20 @@ function connectCloud(session) {
 }
 
 const cloudPreferenceKey = () => `${KEY}:remember-cloud:${cloud.envId}`;
+const sameSession = current => account?.id === current?.id && account?.session === current?.session;
 
 async function restoreCloud() {
-  if (!cloud.enabled || read().age !== 'adult') return false;
+  if (!cloud.enabled) return false;
   const saved = wx.getStorageSync(cloudPreferenceKey());
   if (!saved) return false;
   try {
-    await connectCloud(typeof saved === 'string' ? saved : undefined);
+    if (typeof saved === 'string') {
+      await connectCloud(saved);
+    } else {
+      const { session } = await cloud.call('accountWechat', {}, { session: '' });
+      if (account || signingIn) return false;
+      await connectCloud(session);
+    }
     return true;
   } catch (error) {
     if (error.code === 'AUTH_SESSION_EXPIRED') wx.removeStorageSync(cloudPreferenceKey());
@@ -91,9 +110,8 @@ async function restoreCloud() {
 
 async function readCloudAccount(session) {
   if (sending) await sending;
-  const [response, membership] = await Promise.all([
-    cloud.call('snapshot', {}, { session }), cloud.call('register', {}, { session })
-  ]);
+  const membership = await cloud.call('register', {}, { session });
+  const response = await cloud.call('snapshot', {}, { session });
   const guest = read();
   const changedAccount = account && account.id !== response.accountId;
   const key = `${KEY}:cloud:${cloud.envId}:${response.accountId}`;
@@ -101,7 +119,8 @@ async function readCloudAccount(session) {
   const dirty = local.dirty || {};
   const versions = { ...response.versions };
   const state = {
-    ...defaults(), ...response.state, age: guest.age, loggedIn: true,
+    ...defaults(), ...response.state, loggedIn: true,
+    published: local.state?.published || [], reviewStatuses: local.state?.reviewStatuses || [],
     session: local.state?.session || (!changedAccount ? guest.session : null),
     lastCompletion: local.state?.lastCompletion || (!changedAccount ? guest.lastCompletion : null)
   };
@@ -109,17 +128,21 @@ async function readCloudAccount(session) {
     state[field] = local.state[field];
     versions[field] = local.versions[field] || 0;
   });
+  if (!sameSession({ id: response.accountId, session })) {
+    resolvingConflict = false;
+    invalidateCatalog();
+  }
   persistAccount(state, {
-    key, id: response.accountId, dirty, versions, notices: response.notices, moderator: membership.moderator,
-    systemAdmin: membership.systemAdmin, session
+    key, id: response.accountId, dirty, versions, notices: response.notices, systemAdmin: membership.systemAdmin === true, session
   });
   cloud.setSession(session);
-  if (changedAccount) { publicRecipes = []; catalogRefreshedAt = 0; }
+  if (changedAccount) publicRecipes = [];
   wx.setStorageSync(cloudPreferenceKey(), session || true);
   flushCloud().catch(() => {});
 }
 
 function settleConflict(keys, response, sent) {
+  const current = account;
   resolvingConflict = true;
   wx.showModal({
     title: '另一台设备更新了数据',
@@ -127,7 +150,7 @@ function settleConflict(keys, response, sent) {
     confirmText: '保留本机',
     cancelText: '使用云端',
     success: result => {
-      if (!account) return;
+      if (!sameSession(current)) return;
       const next = { ...read() };
       const dirty = { ...account.dirty };
       keys.forEach(key => {
@@ -139,6 +162,7 @@ function settleConflict(keys, response, sent) {
       persistAccount(next, { ...account, dirty, versions: { ...account.versions, ...response.versions } });
     },
     complete: () => {
+      if (!sameSession(current)) return;
       resolvingConflict = false;
       setTimeout(() => flushCloud().catch(() => {}), 0);
     }
@@ -147,7 +171,7 @@ function settleConflict(keys, response, sent) {
 
 function flushCloud() {
   if (sending) return sending;
-  if (!account || resolvingConflict || !Object.keys(account.dirty).length) return Promise.resolve();
+  if (!account || disconnecting || resolvingConflict || !Object.keys(account.dirty).length) return Promise.resolve();
   sending = syncCloud().finally(() => { sending = null; });
   return sending;
 }
@@ -160,7 +184,8 @@ async function syncCloud() {
       sent[key] = { id: current.dirty[key], version: current.versions[key] || 0, value: read()[key] };
     });
     const response = await cloud.call('sync', { changes: sent });
-    if (account?.id !== current.id) return;
+    if (!sameSession(current)) return;
+    if (sent.profile && !response.conflicts.includes('profile')) invalidateCatalog();
     const dirty = { ...account.dirty };
     const versions = { ...account.versions };
     Object.keys(sent).filter(key => !response.conflicts.includes(key)).forEach(key => {
@@ -168,28 +193,42 @@ async function syncCloud() {
       versions[key] = response.versions[key];
     });
     persistAccount(read(), { ...account, dirty, versions });
-    if (response.conflicts.length) settleConflict(response.conflicts, response, sent);
+    if (response.conflicts.length) {
+      if (!disconnecting) settleConflict(response.conflicts, response, sent);
+      return;
+    }
   }
 }
 
-async function disconnectCloud() {
-  await flushCloud();
-  if (resolvingConflict || (account && Object.keys(account.dirty).length)) throw new Error('还有内容待同步');
-  if (account?.session) await cloud.call('accountSignOut');
-  if (account) wx.removeStorageSync(account.key);
+function disconnectCloud() {
+  if (disconnecting) return disconnecting;
+  disconnecting = finishDisconnect(account, flushCloud()).finally(() => { disconnecting = null; });
+  return disconnecting;
+}
+
+async function finishDisconnect(current, pendingSync) {
+  await pendingSync.catch(() => {});
+  if (!sameSession(current)) return;
+  if (current?.session) {
+    await cloud.call('accountSignOut', {}, { session: current.session }).catch(() => {});
+    if (!sameSession(current)) return;
+  }
+  if (account && !Object.keys(account.dirty).length) wx.removeStorageSync(account.key);
   dropAccount();
 }
 
 function dropAccount() {
-  const age = read().age;
   wx.removeStorageSync(cloudPreferenceKey());
+  clearTimeout(schedule);
+  resolvingConflict = false;
   cloud.setSession('');
   cloud.clearImages();
   publicRecipes = [];
-  catalogRefreshedAt = 0;
+  catalogRevision++;
+  invalidateCatalog();
   account = null;
   cached = null;
-  write({ age, loggedIn: false, session: null, lastCompletion: null });
+  write({ loggedIn: false, session: null, lastCompletion: null });
 }
 
 cloud.onSessionExpired(dropAccount);
@@ -205,18 +244,47 @@ async function refreshNotices() {
   if (account?.id === accountId) account.notices = response.notices;
 }
 
-async function refreshModerator() {
+async function refreshSystemAdmin() {
   const accountId = account?.id;
   if (!accountId) return false;
   const membership = await cloud.call('register');
   if (account?.id !== accountId) return false;
-  account.moderator = membership.moderator;
-  account.systemAdmin = membership.systemAdmin;
-  return account.moderator;
+  const systemAdmin = membership.systemAdmin === true;
+  if (systemAdmin !== account.systemAdmin) persistAccount(read(), { ...account, systemAdmin });
+  return systemAdmin;
 }
 
 function id() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+function withCurrentProfile(creator) {
+  if (!account || !creator) return creator;
+  const own = creator.id === account.id || creator.id === 'me' || (creator.id === 'official' && account.systemAdmin);
+  const profileVersion = account.versions.profile || 0;
+  if (!own || (!account.dirty.profile && creator.profileVersion > profileVersion)) return creator;
+  const { name, bio, avatar } = read().profile;
+  return { ...creator, name, bio, avatar: Array.from(name)[0], avatarImage: avatar, profileVersion };
+}
+
+function withCurrentCreator(recipe) {
+  const original = recipe.creator || (['me', 'official'].includes(recipe.author) ? catalog.authorFor(recipe.author, read().profile) : null);
+  const creator = withCurrentProfile(original);
+  return creator === original ? recipe : { ...recipe, creator };
+}
+
+function unavailableRecipeIds() {
+  if (!unavailableBuiltIns) {
+    const saved = wx.getStorageSync(unavailableBuiltInsKey);
+    unavailableBuiltIns = new Set(Array.isArray(saved) ? saved : []);
+  }
+  return unavailableBuiltIns;
+}
+
+function cacheUnavailableBuiltIns(ids) {
+  unavailableBuiltIns = new Set(ids);
+  try { wx.setStorageSync(unavailableBuiltInsKey, [...unavailableBuiltIns]); }
+  catch { /* Keep the current catalog accurate if local storage is full. */ }
 }
 
 function recipes() {
@@ -224,38 +292,87 @@ function recipes() {
   const edits = read().loggedIn ? state.published : [];
   const recipes = new Map(catalog.recipes.map(recipe => [recipe.id, recipe]));
   for (const recipe of publicRecipes) recipes.set(recipe.id, { ...recipe, author: recipe.ownerId === account?.id ? 'me' : recipe.ownerId });
-  for (const recipe of edits) recipes.set(recipe.id, recipe);
-  return [...recipes.values()].filter(recipe => recipe.visibility !== 'hidden' && (recipe.official || !state.blocks.includes(recipe.author)));
+  for (const recipe of edits) {
+    const fresh = recipes.get(recipe.id);
+    const creator = fresh?.creator;
+    const useFreshCreator = creator && fresh.ownerId === recipe.ownerId &&
+      (creator.profileVersion || 0) >= (recipe.creator?.profileVersion || 0);
+    recipes.set(recipe.id, useFreshCreator ? { ...recipe, creator } : recipe);
+  }
+  const unavailable = unavailableRecipeIds();
+  return [...recipes.values()].filter(recipe => !unavailable.has(recipe.id) && recipe.visibility !== 'hidden' && (recipe.official || !state.blocks.includes(recipe.author)))
+    .map(withCurrentCreator);
 }
 
 function refreshCatalog(force = false) {
   if (!force && Date.now() - catalogRefreshedAt < 30000) return Promise.resolve();
   if (publicFetch) return publicFetch;
-  publicFetch = cloud.call('listPublished').then(result => {
+  const revision = catalogRevision;
+  const request = cloud.call('listPublished').then(result => {
+    if (catalogRevision !== revision || publicFetch !== request) return;
     publicRecipes = result.recipes;
+    if (Array.isArray(result.unavailableBuiltInIds)) cacheUnavailableBuiltIns(result.unavailableBuiltInIds);
     catalogRefreshedAt = Date.now();
-  }).finally(() => { publicFetch = null; });
-  return publicFetch;
+  }).finally(() => { if (publicFetch === request) publicFetch = null; });
+  publicFetch = request;
+  return request;
 }
 
-async function fetchRecipe(recipeId) {
+async function fetchRecipe(recipeId, { manage = false } = {}) {
+  if (manage) {
+    const current = account;
+    const { recipe } = await cloud.call('getRecipe', { id: recipeId, manage: true });
+    return sameSession(current) && recipe?.canManage ? catalog.decorate(withCurrentCreator(recipe), read().profile) : null;
+  }
   const builtIn = catalog.recipes.some(item => item.id === recipeId);
-  let recipe;
-  try { ({ recipe } = await cloud.call('getRecipe', { id: recipeId })); }
+  const revision = catalogRevision;
+  let result;
+  try { result = await cloud.call('getRecipe', { id: recipeId }); }
   catch (error) {
     if (builtIn) return recipeById(recipeId);
     throw error;
   }
-  if (builtIn && !recipe) return recipeById(recipeId);
+  if (catalogRevision !== revision) return recipeById(recipeId);
+  const { recipe, unavailable } = result;
+  if (builtIn && unavailable) {
+    const ids = unavailableRecipeIds();
+    if (!ids.has(recipeId)) cacheUnavailableBuiltIns([...ids, recipeId]);
+  } else if (builtIn && recipe && unavailableRecipeIds().has(recipeId)) {
+    cacheUnavailableBuiltIns([...unavailableRecipeIds()].filter(id => id !== recipeId));
+  }
+  if (builtIn && !recipe && !unavailable) return recipeById(recipeId);
   publicRecipes = [ ...(recipe ? [recipe] : []), ...publicRecipes.filter(item => item.id !== recipeId) ];
-  return recipe ? catalog.decorate({ ...recipe, author: recipe.ownerId === account?.id ? 'me' : recipe.ownerId }, read().profile) : null;
+  return recipe ? catalog.decorate(withCurrentCreator({ ...recipe, author: recipe.ownerId === account?.id ? 'me' : recipe.ownerId }), read().profile) : null;
 }
 
 async function refreshMyRecipes() {
-  const accountId = account?.id;
-  if (!accountId) return;
+  const current = account;
+  if (!current) return;
+  const request = ++ownedRecipeRequest;
   const result = await cloud.call('myRecipes');
-  if (account?.id === accountId) write({ published: result.published, reviewStatuses: result.status });
+  if (request === ownedRecipeRequest && sameSession(current)) {
+    write({ published: result.published, reviewStatuses: result.status });
+  }
+}
+
+async function removeRecipe(recipeId) {
+  const current = account;
+  if (!current) throw new Error('请先登录');
+  await cloud.call('hideRecipe', { id: recipeId, remove: true });
+  if (!sameSession(current)) return false;
+  catalogRevision++;
+  invalidateCatalog();
+  ownedRecipeRequest++;
+  publicRecipes = publicRecipes.filter(item => item.id !== recipeId);
+  if (catalog.recipes.some(item => item.id === recipeId)) cacheUnavailableBuiltIns([...unavailableRecipeIds(), recipeId]);
+  const { published, drafts, reviewStatuses } = read();
+  const remainingDrafts = drafts.filter(item => item.recipeId !== recipeId);
+  write({
+    published: published.filter(item => item.id !== recipeId),
+    ...(remainingDrafts.length !== drafts.length ? { drafts: remainingDrafts } : {}),
+    reviewStatuses: [{ id: recipeId, status: 'removed' }, ...reviewStatuses.filter(item => item.id !== recipeId)]
+  });
+  return true;
 }
 
 function cloudStatus(recipeId) {
@@ -336,7 +453,6 @@ function saveDraft(draft) {
 module.exports = {
   read, write, recipes, recipeById, toggle, unread, notices, session, saveSession, complete, saveCompletion, saveDraft, id, clone,
   connectCloud, restoreCloud, disconnectCloud, flushCloud, refreshNotices, accountId: () => account?.id || '',
-  isModerator: () => !!account?.moderator,
   isSystemAdmin: () => !!account?.systemAdmin,
-  refreshModerator, refreshCatalog, fetchRecipe, refreshMyRecipes, cloudStatus, relation
+  refreshSystemAdmin, withCurrentProfile, invalidateCatalog, refreshCatalog, fetchRecipe, refreshMyRecipes, removeRecipe, cloudStatus, relation
 };

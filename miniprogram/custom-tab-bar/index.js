@@ -1,7 +1,7 @@
 Component({
   options: { styleIsolation: 'apply-shared' },
   data: {
-    selected: 'home', unread: 0, hidden: false,
+    selected: 'home', unread: 0, hidden: false, themeStyle: '',
     items: [
       { page: 'home', label: '调酒', icon: 'launch-tab-home', active: 'home-tab-selected' },
       { page: 'community', label: '品鉴室', icon: 'home-tab-community', active: 'tab-community-selected' },

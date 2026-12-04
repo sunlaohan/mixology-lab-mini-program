@@ -1,4 +1,4 @@
-<view wx:if="{{!hidden}}" class="tabs">
+<view wx:if="{{!hidden}}" class="tabs" style="{{themeStyle}}">
   <button wx:for="{{items}}" wx:key="page" class="native-button motion-press tab {{selected === item.page ? 'selected' : ''}}" data-page="{{item.page}}" hover-class="button-pressed" hover-start-time="20" hover-stay-time="100" bindtap="select" aria-label="{{item.label}}">
     <view class="indicator">
       <lab-icon name="{{selected === item.page ? item.active : item.icon}}" />

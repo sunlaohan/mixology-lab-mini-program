@@ -1,16 +1,16 @@
+<include src="../../styles/page-theme.wxml" />
+
 <block wx:if="{{allowed}}">
-  <lab-nav title="消息" appearance="center" class="message-nav" />
-  <view class="inbox with-tabs">
-    <message-row wx:for="{{announcements}}" wx:key="id" class="inbox-group-row" item="{{item}}" bind:open="open" />
-    <view wx:if="{{!loggedIn}}" class="empty">
-      <text class="small">登录后查看私信和互动通知</text>
-      <lab-button variant="ink" bind:press="login">登录调酒实验室</lab-button>
-    </view>
+  <lab-nav title="消息" class="message-nav" />
+  <view class="page inbox with-tabs {{!restoringAccount && !loggedIn ? 'inbox-guest' : ''}}">
+    <lab-skeleton wx:if="{{restoringAccount || (loggedIn && loadingMessages && !messagesReady)}}" class="inbox-skeleton" />
+    <text wx:elif="{{!loggedIn}}" class="inbox-empty">暂无消息</text>
     <block wx:else>
+      <message-row wx:for="{{announcements}}" wx:key="id" class="inbox-group-row" item="{{item}}" bind:open="open" />
       <message-row wx:for="{{threads}}" wx:key="id" class="inbox-thread-row" item="{{item}}" swipe revealed="{{openedThread === item.id}}"
         bind:open="open" bind:reveal="reveal" bind:close="close" bind:action="adjustThread" />
       <view wx:if="{{!loadingMessages && loadError}}" class="empty">
-        <lab-button variant="outline" bind:press="loadMessages">重新加载</lab-button>
+        <lab-button bind:press="loadMessages">重新加载</lab-button>
       </view>
       <view wx:elif="{{!loadingMessages && !hasThreads}}" class="inbox-empty">暂时没有私信</view>
     </block>

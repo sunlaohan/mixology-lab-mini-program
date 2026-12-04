@@ -1,0 +1,5 @@
+<page-meta page-style="{{theme.style}}" root-background-color="{{theme.background}}"
+  background-color="{{theme.background}}" background-color-top="{{theme.background}}"
+  background-color-bottom="{{theme.background}}" background-text-style="{{theme.pullDown}}">
+  <navigation-bar front-color="{{theme.front}}" background-color="{{theme.background}}" />
+</page-meta>

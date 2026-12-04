@@ -1,16 +1,15 @@
+<include src="../../styles/page-theme.wxml" />
+
 <block wx:if="{{allowed}}">
-  <lab-nav title="{{mode === 'share' ? '分享配方' : preview ? '草稿预览' : recipe ? '配方 · ' + recipe.name : '配方'}}" back />
-  <block wx:if="{{!recipe}}">
-    <view wx:if="{{!loadingRecipe}}" class="page empty">
-      <view class="badge"><lab-icon name="lock" size="{{48}}" /></view>
-      <lab-button wx:if="{{loadError}}" bind:press="loadRecipe">重新加载</lab-button>
-      <lab-button variant="primary" class="primary" bind:press="home">返回发现</lab-button>
-    </view>
-  </block>
+  <lab-nav class="recipe-nav" title="{{mode === 'share' ? '分享配方' : preview ? '草稿预览' : mode === 'manage' ? '管理配方' : '配方详情'}}" back />
+  <view wx:if="{{loadingRecipe}}" class="page"><lab-skeleton layout="recipe" /></view>
+  <view wx:elif="{{!recipe}}" class="page empty">
+    <view class="badge"><lab-icon name="lock" size="{{48}}" /></view>
+    <lab-button wx:if="{{loadError}}" bind:press="loadRecipe">重新加载</lab-button>
+    <lab-button variant="primary" class="primary" bind:press="home">返回发现</lab-button>
+  </view>
   <view wx:elif="{{mode === 'share'}}" class="page with-dock">
-    <text class="title">把灵感分享出去。</text>
-    <text class="lead">邀请朋友看看这份配方。</text>
-    <view class="surface section">
+    <view class="surface">
       <lab-photo class="hero" variant="detail" src="{{recipe.displayCover}}" tone="{{recipe.art}}" />
       <text class="section-title section">{{recipe.name}}</text>
       <text class="lead">{{recipe.authorName}} · {{recipe.level}} · {{recipe.time}} 分钟</text>
@@ -23,7 +22,7 @@
   <view wx:else class="page with-dock">
     <lab-notice wx:if="{{preview}}" class="preview">草稿预览 · 试做进度独立记录</lab-notice>
     <lab-photo class="hero" variant="detail" src="{{recipe.displayCover}}" tone="{{recipe.art}}">
-      <lab-chip wx:if="{{recipe.author === 'official'}}" selected class="hero-badge">官方配方</lab-chip>
+      <lab-chip wx:if="{{recipe.official || recipe.author === 'official'}}" selected class="hero-badge">官方配方</lab-chip>
     </lab-photo>
     <text wx:if="{{recipe.english}}" class="lang block english">{{recipe.english}}</text>
     <text class="title serif recipe-name">{{recipe.name}}</text>
@@ -32,9 +31,9 @@
       <lab-list-item class="creator grow" bind:press="author" aria-label="{{'查看' + creator.name + '的主页'}}">
         <lab-image wx:if="{{creator.avatarImage}}" class="avatar" src="{{creator.avatarImage}}" mode="aspectFill" />
         <view wx:else class="avatar {{creator.tone}}">{{creator.avatar}}</view>
-        <view><text class="block">{{creator.name}}</text><text class="micro muted">{{recipe.author === 'official' ? '调酒实验室编辑团队' : '查看创作者主页'}}</text></view>
+        <view><text class="block">{{creator.name}}</text><text class="micro muted">{{recipe.official || recipe.author === 'official' ? '调酒实验室编辑团队' : '查看创作者主页'}}</text></view>
       </lab-list-item>
-      <button class="native-button icon-btn" bindtap="more" aria-label="更多"><lab-icon name="more" /></button>
+      <button wx:if="{{recipe.author !== 'me'}}" class="native-button icon-btn" bindtap="report" aria-label="举报配方"><lab-icon name="more" /></button>
     </view>
     <text class="paragraph">{{recipe.intro}}</text>
     <view class="metrics surface">
@@ -65,10 +64,13 @@
       <text class="section-title">制作步骤</text>
       <view wx:for="{{recipe.steps}}" wx:key="id" class="list-row row gap"><text class="gold small">{{index + 1}}</text><text class="grow">{{item.title}}</text><text wx:if="{{item.seconds}}" class="muted small">{{item.seconds}} 秒</text></view>
     </view>
-    <lab-list-item wx:if="{{!preview}}" divided class="section" bind:press="comments" aria-label="交流与心得">
-      <lab-icon name="chat" /><text class="grow">交流与心得</text>
-    </lab-list-item>
-    <view class="dock">
+    <recipe-comments wx:if="{{!preview && recipe.visibility !== 'hidden'}}" id="recipe-comments" class="section" style="min-height: {{commentsMinHeight}}px;"
+      recipe-id="{{recipe.id}}" initial-reply="{{initialReply}}" />
+    <view wx:if="{{mode === 'manage' && recipe.canManage}}" class="dock manage-dock">
+      <lab-button class="grow" loading="{{deletingRecipe}}" bind:press="deleteManagedRecipe"><text class="danger">删除</text></lab-button>
+      <lab-button variant="primary" class="grow" disabled="{{deletingRecipe}}" bind:press="editManagedRecipe">编辑</lab-button>
+    </view>
+    <view wx:elif="{{mode !== 'manage'}}" class="dock">
       <block wx:if="{{!preview}}">
         <button class="native-button icon-btn {{liked ? 'gold' : ''}}" bindtap="tapLike" aria-label="{{liked ? '取消点赞' : '点赞'}}"><lab-icon name="{{liked ? 'liked' : 'like'}}" /></button>
         <button class="native-button icon-btn {{favorite ? 'gold pressed' : ''}}" bindtap="tapFavorite" aria-label="{{favorite ? '取消收藏' : '收藏'}}"><lab-icon name="bookmark" /></button>

@@ -1,3 +1,4 @@
+const { themedPage } = require('../../utils/theme');
 const { showError } = require('../../utils/feedback');
 const nav = require('../../utils/nav');
 const store = require('../../utils/store');
@@ -5,29 +6,41 @@ const cloud = require('../../utils/cloud');
 const view = require('../../utils/message-view');
 const { withLoading, clearLoading } = require('../../utils/loading');
 
-Page({
+themedPage({
   data: { allowed: false, loggedIn: false, announcements: [], threads: [], hasThreads: false, openedThread: '', loadError: false, loadingMessages: false },
   onShow() {
-    if (nav.showTab(this, 'messages')) this.loadMessages();
+    nav.showTab(this, 'messages');
+    this.loadMessages();
   },
   onHide() { clearLoading(this); },
   onUnload() { clearLoading(this); },
   async onPullDownRefresh() {
-    try { await this.reload(); }
+    try { await this.loadMessages(); }
     finally { wx.stopPullDownRefresh(); }
   },
-  async loadMessages() {
-    if (this.data.loadingMessages) return;
-    this.setData({ loadingMessages: true });
-    try { await withLoading('正在加载消息', () => this.reload(), { mask: false }); }
-    finally { this.setData({ loadingMessages: false }); }
+  loadMessages() {
+    const account = store.accountId();
+    const restoringAccount = getApp().globalData.restoringAccount;
+    if (this.messageLoad?.account === account) {
+      this.setData({ restoringAccount });
+      return this.messageLoad.promise;
+    }
+    const request = { account };
+    this.messageLoad = request;
+    this.setData({ loadingMessages: true, restoringAccount });
+    request.promise = this.reload().finally(() => {
+      if (this.messageLoad !== request) return;
+      this.messageLoad = null;
+      this.setData({ loadingMessages: false });
+    });
+    return request.promise;
   },
   async reload() {
     const account = store.accountId();
     if (this.threadOwner !== account) {
       this.threadOwner = account;
       this.threads = [];
-      this.setData({ openedThread: '', loadError: false });
+      this.setData({ openedThread: '', loadError: false, messagesReady: false });
     }
     this.refresh();
     if (!account) return;
@@ -35,31 +48,32 @@ Page({
     if (store.accountId() !== account) return;
     if (results[1].status === 'fulfilled') this.threads = results[1].value.items;
     const loadError = results.some(result => result.status === 'rejected');
-    this.setData({ loadError });
+    this.setData({ loadError, messagesReady: !loadError || !!this.data.messagesReady });
     if (loadError) showError('暂时无法加载消息，请重试', this);
     this.refresh();
   },
   refresh() {
     const state = store.read();
     const groups = view.noticeGroups(state.loggedIn ? store.notices() : [], state.noticesRead);
-    const row = (id, title, entries) => ({
-      id, title, summary: entries[0]?.summary || '暂无消息', time: entries[0]?.time || '',
+    const row = (id, title, avatarIcon, entries) => ({
+      id, title, avatarIcon, summary: entries[0]?.summary || '暂无消息', time: entries[0]?.time || '',
       unread: entries.filter(item => item.unread).length
     });
+    const activity = [...groups.activity, ...groups.follow].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     const threads = state.loggedIn ? view.visibleThreads(this.threads || []).map(item => ({
       ...item, title: item.author.name, avatarImage: item.author.avatarImage,
       initial: item.author.avatar, muted: state.mutedThreads.includes(item.id)
     })) : [];
     this.setData({
-      allowed: true, loggedIn: state.loggedIn, threads, hasThreads: threads.length > 0,
+      allowed: true, restoringAccount: getApp().globalData.restoringAccount,
+      loggedIn: state.loggedIn, threads, hasThreads: threads.length > 0,
       announcements: [
-        row('system', '系统公告', groups.system),
-        row('activity', '社交互动', [...groups.activity, ...groups.follow].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)))
+        row('system', '系统公告', 'launch-tab-messages-selected', groups.system),
+        row('activity', '社交互动', 'tab-messages', activity)
       ]
     });
     this.getTabBar()?.setData({ unread: store.unread() + threads.filter(item => !item.muted).reduce((total, item) => total + item.unread, 0) });
   },
-  login() { nav.requireLogin(() => this.loadMessages()); },
   open(event) {
     const { id } = event.detail;
     const type = ['system', 'activity'].includes(id) ? { mode: 'notices', group: id } : { mode: 'chat', id };

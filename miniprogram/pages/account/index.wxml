@@ -1,26 +1,23 @@
-<block wx:if="{{allowed}}">
-  <lab-nav title="{{title}}" back="{{mode !== 'age'}}" />
-  <view wx:if="{{mode === 'age' && !ageDenied}}" class="page with-dock entrance">
-    <text class="lang">mixolagy lab</text>
-    <view class="entrance-icon"><lab-icon name="leaf" size="{{89}}" /></view>
-    <text class="title serif entrance-title">探索风味，
-也尊重分寸。</text>
-    <text class="paragraph lead">这里分享含酒精和无酒精调饮配方。请先确认你已年满 18 周岁。</text>
-    <button class="native-button row gap age-consent" bindtap="toggleConsent"><view class="check {{consent ? 'checked' : ''}}">✓</view><text>我确认已年满 18 周岁</text></button>
-    <view class="dock stacked">
-      <lab-button variant="primary" class="primary" disabled="{{!consent}}" bind:press="allowAge">确认并进入</lab-button>
-      <lab-button variant="text" compact bind:press="denyAge">我未满 18 周岁</lab-button>
+<include src="../../styles/page-theme.wxml" />
+
+<template name="password-field">
+  <view>
+    <text wx:if="{{!lock}}" class="subheading auth-label">{{label}}</text>
+    <view class="field row auth-password-field {{lock ? 'auth-password-with-lock' : ''}}">
+      <image wx:if="{{lock}}" class="auth-field-icon themed-icon" src="/assets/icons/auth-lock.svg" mode="aspectFit" aria-hidden="true" />
+      <input class="grow auth-password-input" password="{{!visible}}" maxlength="64" value="{{value}}"
+        data-field="{{field}}" bindinput="authField" disabled="{{disabled}}" placeholder="{{placeholder}}" aria-label="{{label}}" />
+      <button class="native-button motion-press password-visibility" data-field="{{field}}" bindtap="togglePasswordVisibility"
+        disabled="{{disabled}}" hover-class="button-pressed" aria-label="{{(visible ? '隐藏' : '显示') + label}}">
+        <view class="password-eye" aria-hidden="true"><view wx:if="{{!visible}}" class="password-eye-slash" /></view>
+      </button>
     </view>
   </view>
-  <view wx:elif="{{mode === 'age'}}" class="page empty">
-    <view class="badge"><lab-icon name="lock" size="{{48}}" /></view>
-    <text class="section-title">暂时无法进入</text>
-    <text class="paragraph">调酒实验室面向已年满 18 周岁的用户开放。</text>
-  </view>
-  <view wx:elif="{{mode === 'login'}}" class="page auth-page">
-    <text class="lang">mixolagy lab</text>
-    <text class="title serif auth-title">{{authTitle}}</text>
+</template>
 
+<block wx:if="{{allowed}}">
+  <lab-nav title="{{mode === 'login' ? authTitle : title}}" back />
+  <view wx:if="{{mode === 'login'}}" class="page auth-page">
     <view wx:if="{{authScreen === 'saveCode'}}" class="auth-form stack">
       <text class="lead">新恢复码只显示这一次。请妥善保存，换微信后也可以用它找回账号。</text>
       <view class="surface auth-recovery-value">
@@ -28,16 +25,16 @@
         <text class="block recovery-value" selectable>{{recoveryCode}}</text>
       </view>
       <lab-button bind:press="copyRecovery">复制恢复码</lab-button>
-      <lab-button variant="primary" loading="{{loggingIn}}" bind:press="continueAfterCode">我已保存，继续</lab-button>
+      <lab-button variant="primary" class="action-spacing" loading="{{loggingIn}}" bind:press="continueAfterCode">我已保存，继续</lab-button>
     </view>
 
     <view wx:else class="auth-form stack">
-      <view wx:if="{{authScreen === 'login' || authScreen === 'signup'}}">
-        <text wx:if="{{authScreen === 'signup'}}" class="subheading auth-label">账号</text>
+      <view wx:if="{{showAccountInput}}">
+        <text wx:if="{{authScreen !== 'login'}}" class="subheading auth-label">{{authScreen === 'rename' ? '新账号' : '账号'}}</text>
         <view class="field row auth-account-field">
-          <image wx:if="{{authScreen === 'login'}}" class="auth-account-icon" src="/assets/icons/home-tab-profile.svg" mode="aspectFit" aria-hidden="true" />
+          <image wx:if="{{authScreen === 'login'}}" class="auth-account-icon themed-icon" src="/assets/icons/home-tab-profile.svg" mode="aspectFit" aria-hidden="true" />
           <input class="grow auth-account-input" maxlength="24" value="{{authUsername}}" data-field="authUsername" bindinput="authField"
-            disabled="{{loggingIn || fillingPhone}}" placeholder="{{authScreen === 'signup' ? '请输入账号' : '请输入账号或手机号'}}" aria-label="账号" />
+            disabled="{{loggingIn || fillingPhone}}" placeholder="{{authScreen === 'rename' ? '请输入新账号' : '请输入账号或手机号'}}" aria-label="账号" />
           <button class="native-button gold auth-phone-fill" open-type="getPhoneNumber" bindgetphonenumber="fillWechatPhone"
             disabled="{{loggingIn || fillingPhone}}" aria-label="授权微信手机号并填写账号">
             <text class="auth-phone-fill-label">{{fillingPhone ? '填写中…' : '快速填写'}}</text>
@@ -58,30 +55,22 @@
           <text class="subheading auth-label">恢复码</text>
           <input class="field" maxlength="80" value="{{recoveryInput}}" data-field="recoveryInput" bindinput="authField" disabled="{{loggingIn}}" placeholder="粘贴注册时保存的恢复码" aria-label="恢复码" />
         </view>
-        <text wx:else class="lead">可以用注册时的微信找回账号。</text>
       </block>
 
-      <block wx:if="{{authScreen === 'change' || authScreen === 'code'}}">
+      <block wx:if="{{verifyCurrentPassword}}">
         <text wx:if="{{authScreen === 'code'}}" class="lead">生成新恢复码后，之前的恢复码会失效。</text>
-        <view>
-          <text class="subheading auth-label">当前密码</text>
-          <input class="field" password maxlength="64" value="{{currentPassword}}" data-field="currentPassword" bindinput="authField"
-            disabled="{{loggingIn}}" placeholder="请输入当前密码" aria-label="当前密码" />
-        </view>
+        <template is="password-field" data="{{field: 'currentPassword', label: '当前密码', placeholder: '请输入当前密码',
+          value: currentPassword, visible: visiblePasswords.currentPassword, disabled: loggingIn}}" />
       </block>
       <text wx:if="{{authScreen === 'reset'}}" class="lead">账号 {{recoveryName}}</text>
 
-      <view wx:if="{{authScreen !== 'recover' && authScreen !== 'code'}}" class="{{authScreen === 'login' ? 'auth-login-field' : ''}}">
-        <text wx:if="{{authScreen !== 'login'}}" class="subheading auth-label">{{authScreen === 'change' || authScreen === 'reset' ? '新密码' : '密码'}}</text>
-        <image wx:else class="auth-field-icon" src="/assets/icons/auth-lock.svg" mode="aspectFit" aria-hidden="true" />
-        <input class="field" password maxlength="64" value="{{password}}" data-field="password" bindinput="authField"
-          disabled="{{loggingIn}}" placeholder="{{authScreen === 'login' ? '请输入密码' : '8–64 个字符'}}" aria-label="密码" />
-      </view>
-      <view wx:if="{{authScreen === 'signup' || authScreen === 'reset' || authScreen === 'change'}}">
-        <text class="subheading auth-label">确认密码</text>
-        <input class="field" password maxlength="64" value="{{confirmPassword}}" data-field="confirmPassword" bindinput="authField"
-          disabled="{{loggingIn}}" placeholder="再次输入密码" aria-label="确认密码" />
-      </view>
+      <template wx:if="{{showPasswordInput}}" is="password-field" data="{{field: 'password',
+        label: authScreen === 'change' || authScreen === 'reset' ? '新密码' : '密码',
+        placeholder: authScreen === 'login' ? '请输入密码' : '8–64 个字符', lock: authScreen === 'login',
+        value: password, visible: visiblePasswords.password, disabled: loggingIn}}" />
+      <template wx:if="{{authScreen === 'signup' || authScreen === 'reset' || authScreen === 'change'}}" is="password-field"
+        data="{{field: 'confirmPassword', label: '确认密码', placeholder: '再次输入密码',
+          value: confirmPassword, visible: visiblePasswords.confirmPassword, disabled: loggingIn}}" />
       <view wx:if="{{authScreen === 'signup'}}" class="row wrap small-gap auth-terms">
         <button class="native-button row small-gap" bindtap="agreeRegistration" aria-label="同意使用条款和隐私保护指引"><view class="check {{agreed ? 'checked' : ''}}">✓</view><text>我已阅读并同意</text></button>
         <button class="native-button gold" bindtap="showTerms">《使用条款》</button>
@@ -89,11 +78,11 @@
       </view>
 
       <block wx:if="{{authScreen === 'recover' && recoveryName}}">
-        <lab-button variant="primary" class="reset-continue" bind:press="prepareReset">重设密码</lab-button>
+        <lab-button variant="primary" class="action-spacing" bind:press="prepareReset">重设密码</lab-button>
         <lab-button bind:press="backToLogin">用此账号登录</lab-button>
       </block>
-      <lab-button wx:else variant="primary" class="primary {{authScreen === 'login' ? 'auth-login-submit' : ''}}" loading="{{loggingIn}}" disabled="{{fillingPhone}}" bind:press="submitAuth">
-        {{authScreen === 'signup' ? '创建账号' : authScreen === 'recover' ? '找回账号' : authScreen === 'code' ? '生成新恢复码' : authScreen === 'login' ? '登录' : '保存密码'}}
+      <lab-button wx:else variant="primary" class="primary action-spacing" loading="{{loggingIn}}" disabled="{{fillingPhone}}" bind:press="submitAuth">
+        {{authScreen === 'signup' ? '创建账号' : authScreen === 'recover' ? '找回账号' : authScreen === 'code' ? '生成新恢复码' : authScreen === 'login' ? '登录' : authScreen === 'rename' ? '保存账号' : authScreen === 'rebind' ? '换绑当前微信' : '保存密码'}}
       </lab-button>
       <lab-button wx:if="{{authScreen === 'login'}}" class="wechat-sign-in" disabled="{{loggingIn || fillingPhone}}" bind:press="signIn">微信快速登录</lab-button>
     </view>
@@ -103,20 +92,23 @@
       <button wx:else class="native-button gold" data-screen="login" bindtap="openAuth">返回登录</button>
       <button wx:if="{{authScreen !== 'recover'}}" class="native-button gold" data-screen="recover" bindtap="openAuth">忘记账号或密码</button>
     </view>
-    <view wx:if="{{authScreen === 'change' || authScreen === 'code'}}" class="auth-links row">
+    <view wx:if="{{authScreen === 'rebind'}}" class="auth-links row">
       <button class="native-button gold" data-screen="recover" bindtap="openAuth">忘记当前密码</button>
     </view>
   </view>
   <view wx:elif="{{mode === 'settings'}}" class="page">
-    <lab-list-item divided label="账号与安全" description="登录密码和恢复码" data-mode="security" bind:press="open" />
+    <button class="native-button theme-setting" bindtap="toggleTheme" hover-class="button-pressed"
+      aria-role="switch" aria-label="深色模式" aria-checked="{{theme.mode === 'dark'}}">
+      <text>深色模式</text>
+      <view class="theme-switch {{theme.mode === 'dark' ? 'checked' : ''}}" aria-hidden="true" />
+    </button>
+    <lab-list-item divided label="账号与安全" description="微信绑定、登录账号和密码" data-mode="security" bind:press="open" />
     <lab-list-item divided label="谁可以私信我" description="{{loggedIn ? privacy : '登录后设置'}}" data-mode="privacy" bind:press="open" />
     <lab-list-item divided label="拉黑名单" description="管理你不想看到的账号" data-mode="blocks" bind:press="open" />
-    <lab-list-item divided label="帮助与反馈" description="查看反馈和本机数据说明" data-mode="help" bind:press="open" />
+    <lab-list-item divided label="帮助与反馈" description="提交问题和查看反馈记录" bind:press="openFeedback" />
   </view>
   <view wx:elif="{{mode === 'privacy'}}" class="page">
-    <text class="title">由你决定，和谁交流。</text>
-    <text class="lead">在此保存你的私信接收偏好。</text>
-    <view class="section stack">
+    <view class="stack">
       <button wx:for="{{privacyOptions}}" wx:key="name" class="native-button surface row gap privacy" data-name="{{item.name}}" bindtap="selectPrivacy">
         <view class="grow"><text class="block">{{item.name}}</text><text class="small muted">{{item.hint}}</text></view><view class="check {{privacy === item.name ? 'checked' : ''}}">✓</view>
       </button>
@@ -124,23 +116,33 @@
   </view>
   <view wx:elif="{{mode === 'security'}}" class="page">
     <lab-button wx:if="{{loggedIn && securityError}}" compact bind:press="loadSecurity">重新加载</lab-button>
-    <text wx:elif="{{loggedIn && !securityReady}}" class="small muted">正在读取账号信息…</text>
-    <view wx:if="{{loggedIn && securityReady && hasPassword}}" class="row between list-row">
-      <text>登录账号</text><text class="small muted" selectable>{{accountName}}</text>
+    <lab-skeleton wx:elif="{{restoringAccount || (loggedIn && loadingSecurity && !securityReady)}}" layout="form" />
+    <view wx:elif="{{loggedIn && securityReady}}" class="stack security-settings">
+      <view class="surface security-card">
+        <view class="row between gap security-row">
+          <view class="grow">
+            <text class="subheading block">微信账号</text>
+            <text class="small muted block security-wechat">{{canRecoverWithCurrentWechat ? '当前微信' : '其他微信'}}{{wechatBindingLabel ? ' · ' + wechatBindingLabel : ''}}</text>
+          </view>
+          <lab-button wx:if="{{hasPassword}}" compact bind:press="openWechatBinding">换绑微信</lab-button>
+        </view>
+        <view class="row between gap security-row">
+          <view class="grow"><text class="subheading block">登录账号</text><text class="small muted block" selectable>{{accountName || '未设置'}}</text></view>
+          <lab-button wx:if="{{hasPassword}}" compact data-screen="rename" bind:press="openAuth">修改账号</lab-button>
+        </view>
+        <view class="row between gap security-row">
+          <view class="grow"><text class="subheading block">密码</text><text class="small muted block">{{hasPassword ? '••••••••' : '未设置'}}</text></view>
+          <lab-button wx:if="{{hasPassword}}" compact data-screen="change" bind:press="openAuth">修改密码</lab-button>
+        </view>
+      </view>
+      <lab-list-item wx:if="{{hasPassword}}" divided label="更新恢复码" description="可用于在另一个微信下找回账号" data-screen="code" bind:press="openAuth" />
+      <lab-button wx:else variant="primary" class="action-spacing" data-screen="signup" bind:press="openAuth">设置账号和密码</lab-button>
     </view>
-    <lab-list-item wx:if="{{loggedIn && securityReady && hasPassword}}" divided label="修改密码"
-      data-screen="change" bind:press="openAuth" />
-    <lab-list-item wx:if="{{loggedIn && securityReady && hasPassword}}" divided label="更新恢复码"
-      description="可用于在另一个微信下找回账号" data-screen="code" bind:press="openAuth" />
-    <lab-notice wx:if="{{loggedIn && securityReady && hasPassword && !canRecoverWithCurrentWechat}}"><text>你可以用注册时的微信或恢复码找回这个账号。</text></lab-notice>
-    <view wx:if="{{loggedIn && securityReady && !hasPassword}}" class="stack">
-      <lab-notice><text>你可以设置独立账号和密码，在其他微信上继续使用。</text></lab-notice>
-      <lab-button variant="primary" data-screen="signup" bind:press="openAuth">设置账号和密码</lab-button>
-    </view>
-    <lab-button wx:if="{{!loggedIn}}" variant="primary" data-mode="login" bind:press="open">登录调酒实验室</lab-button>
+    <lab-button wx:elif="{{!loggedIn}}" variant="primary" data-mode="login" bind:press="open">登录调酒实验室</lab-button>
   </view>
   <view wx:elif="{{mode === 'blocks'}}" class="page">
-    <view wx:if="{{loggedIn && blocks.length}}">
+    <lab-skeleton wx:if="{{loggedIn && loadingBlocks}}" />
+    <view wx:elif="{{loggedIn && blocks.length}}">
       <view wx:for="{{blocks}}" wx:key="id" class="list-row">
         <view class="avatar">{{item.avatar}}</view><text class="grow">{{item.name}}</text><lab-chip interactive appearance="button" class="chip-host" data-id="{{item.id}}" bind:press="restore">解除拉黑</lab-chip>
       </view>
@@ -150,25 +152,22 @@
   <view wx:elif="{{mode === 'profile' && loggedIn}}" class="page with-dock">
     <button class="native-button avatar clay edit-avatar" bindtap="avatar" aria-label="更换头像"><lab-image wx:if="{{profile.avatar}}" class="photo" src="{{profile.avatar}}" mode="aspectFill" /><lab-icon wx:else name="edit" /></button>
     <view class="stack section">
-      <text class="subheading">昵称</text><input class="field" value="{{profile.name}}" maxlength="20" data-field="name" bindinput="profileField" />
+      <text class="subheading">昵称</text>
+      <text wx:if="{{systemAdmin}}">{{profile.name}}</text>
+      <input wx:else class="field" value="{{profile.name}}" maxlength="20" data-field="name" bindinput="profileField" />
       <text class="subheading">简介</text><textarea class="field" value="{{profile.bio}}" maxlength="100" data-field="bio" bindinput="profileField" />
     </view>
-    <view class="dock"><lab-button variant="primary" class="primary" bind:press="saveProfile">保存资料</lab-button></view>
+    <view class="dock"><lab-button variant="primary" class="primary" loading="{{savingProfile}}" bind:press="saveProfile">保存资料</lab-button></view>
   </view>
-  <view wx:else class="page with-dock">
-    <text class="title">{{mode === 'report' ? '举报与说明' : '帮助与反馈'}}</text>
-    <text class="lead">{{target ? '相关内容 · ' + target : '记下问题或建议，便于回顾。'}}</text>
-    <view class="row wrap gap section">
+  <view wx:elif="{{mode === 'report'}}" class="page with-dock">
+    <text wx:if="{{mode === 'report' && target}}" class="block small muted report-target">相关内容 · {{target}}</text>
+    <view class="row wrap gap">
       <lab-chip interactive selected="{{reason === item}}" wx:for="{{reasons}}" wx:key="*this" class="chip-host" data-reason="{{item}}" bind:press="reason">{{item}}</lab-chip>
     </view>
     <textarea class="field feedback" placeholder="请描述你遇到的问题…" value="{{feedback}}" maxlength="500" data-field="feedback" bindinput="field" />
-    <view wx:if="{{mode === 'help' && loggedIn}}" class="section">
-      <text class="section-title">反馈记录</text>
-      <view wx:for="{{reports}}" wx:key="id" class="list-row"><view><text class="block">{{item.text}}</text><text class="small muted">{{item.reason}} · {{item.created}}</text></view></view>
-      <text wx:if="{{!reports.length}}" class="lead">还没有反馈记录。</text>
-    </view>
     <view class="dock"><lab-button variant="primary" class="primary" bind:press="saveReport">提交反馈</lab-button></view>
   </view>
 </block>
 
+<lab-feedback-panel wx:if="{{mode === 'settings'}}" id="feedback-panel" />
 <error-banner id="error-banner" />

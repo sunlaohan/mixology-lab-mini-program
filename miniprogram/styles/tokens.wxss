@@ -9,6 +9,8 @@ page {
   --muted: #8c8c8c;
   --gold: #f0c890;
   --gold-dim: #352a1e;
+  --primary-bg: var(--gold);
+  --primary-text: #000000;
   --paper: #ffffff;
   --paper-bg: #efefef;
   --paper-soft: #f0f0f0;
@@ -19,7 +21,6 @@ page {
   --ink-subtle: #999999;
   --ink-faint: #b8b8b8;
   --unread: #ff2b59;
-  --tabs-bg: #000000;
   --tabs-active: #e9b674;
   --gutter: 30rpx;
   --tab-height: 134rpx;
@@ -27,10 +28,14 @@ page {
   --radius-photo: 34rpx;
   --success: #a8c6ad;
   --danger: #ed9c89;
-  --error-surface: #fff1ee;
-  --error-line: #f6cbc5;
-  --error-text: #6d241c;
+  --error-surface: #311f1d;
+  --error-line: #694039;
+  --error-text: #ffd2c9;
   --error-icon: #a83a30;
+  --skeleton-base: #20201f;
+  --home-search-bg: rgba(255,255,255,.11);
+  --home-tint-top: rgba(0,0,0,.63);
+  --home-tint-middle: rgba(0,0,0,.53);
   --font-body: 28rpx;
   --font-small: 22rpx;
   --font-caption: 19rpx;
@@ -49,6 +54,7 @@ page {
   --button-radius-compact: var(--radius-sm);
   --tap-target: max(44px, 82rpx);
   --action-height: max(48px, 90rpx);
+  --action-gap: var(--space-24);
   --list-item-arrow-width: 38rpx;
   --field-height: 56px;
   --field-compact-height: 48px;

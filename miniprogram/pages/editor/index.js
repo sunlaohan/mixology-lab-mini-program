@@ -1,3 +1,4 @@
+const { themedPage } = require('../../utils/theme');
 const { showError, clearError } = require('../../utils/feedback');
 const nav = require('../../utils/nav');
 const store = require('../../utils/store');
@@ -10,13 +11,12 @@ const { withLoading, clearLoading } = require('../../utils/loading');
 const parts = ['基本信息', '材料工具', '制作步骤'];
 const titles = ['编辑配方', '编辑材料与工具', '编辑制作步骤'];
 
-Page({
+themedPage({
   data: {
     allowed: false, part: 0, title: titles[0], parts, bases: catalog.BASES, tastes: [], levels: catalog.LEVELS, units: draftUtil.units,
     draft: null, review: false, savedLabel: '本机已保存', toolsText: '', stepsView: [], expanded: ''
   },
   onLoad(options) {
-    if (!nav.admit(this, options)) return;
     this.draftOptions = options;
     this.setData({ allowed: true });
     nav.requireLogin(() => this.loadDraft(options));
@@ -26,23 +26,31 @@ Page({
   onShow() { if (this.draft?.status === 'pending') this.refreshReview(); },
   retryDraft() { nav.requireLogin(() => this.loadDraft(this.draftOptions)); },
   async loadDraft(options) {
+    if (this.data.draftLoading) return;
     this.setData({ draftLoadFailed: false });
     const state = store.read();
     const existing = options.id ? state.drafts.find(item => item.id === options.id) : state.drafts.find(item => options.recipeId && item.recipeId === options.recipeId);
     const status = options.recipeId ? store.cloudStatus(options.recipeId)?.status : '';
     if (existing && !(existing.status === 'pending' && (status === 'approved' || status === 'removed'))) this.draft = store.clone(existing);
     else if (options.recipeId) {
+      const account = store.accountId();
+      this.setData({ draftLoading: true });
       try {
-        const { recipe } = await withLoading('正在加载配方', () =>
-          cloud.call('ownerRecipe', { id: options.recipeId }), { mask: false });
+        const { recipe, pending } = await cloud.call('ownerRecipe', { id: options.recipeId });
+        if (store.accountId() !== account) return;
         this.draft = draftUtil.create(recipe);
         if (existing) this.draft.id = existing.id;
+        if (pending) {
+          this.draft.status = 'pending';
+          this.draft.version = recipe.version;
+          this.setData({ reviewStatus: 'pending', reviewReason: '', reviewVersion: recipe.version });
+        }
         this.persist();
       } catch (error) {
         this.setData({ draftLoadFailed: true });
         showError(error.message || '暂时无法编辑此配方', this);
         return;
-      }
+      } finally { this.setData({ draftLoading: false }); }
     } else {
       const recipe = null;
       this.draft = draftUtil.create(recipe);
@@ -58,7 +66,7 @@ Page({
     if (!this.draft?.recipeId) return;
     try {
       const result = await cloud.call('recipeStatus', { id: this.draft.recipeId });
-      this.setData({ reviewStatus: result.status, reviewReason: result.reason });
+      this.setData({ reviewStatus: result.status, reviewReason: result.reason, reviewVersion: result.version || this.draft.version });
     } catch (error) {
       showError('暂时无法刷新审核状态', this);
     }
@@ -66,7 +74,6 @@ Page({
   renderDraft() {
     this.setData({
       draft: this.draft, review: this.draft.status === 'pending', stepsView: draftUtil.viewOf(this.draft),
-      directPublish: store.isModerator() && (!this.draft.recipeId || this.draft.official),
       tastes: catalog.TASTES.map(value => ({ value, selected: this.draft.tastes.includes(value) }))
     });
   },
@@ -228,43 +235,29 @@ Page({
     nav.go('recipe', { id: this.draft.id, preview: '1' });
   },
   async submit() {
-    if (this.data.submitting || this.draft.status !== 'draft' || !this.check(false)) return;
+    if (this.data.submitting || this.draft?.status !== 'draft' || !this.check(false)) return;
+    const account = store.accountId();
     clearTimeout(this.saveTimer);
     this.setData({ submitting: true });
     try {
-      if (this.data.directPublish) {
-        await this.publishOfficial();
-        return;
-      }
-      const result = await withLoading('正在提交审核', () => cloud.call('submitRecipe', { draft: this.draft }));
+      const result = await withLoading('正在提交审核', () => cloud.call('submitRecipe', {
+        draft: this.draft, announce: store.isSystemAdmin()
+      }));
+      if (store.accountId() !== account) return;
       this.draft.recipeId = result.id;
       this.draft.status = 'pending';
+      this.draft.version = result.version || this.draft.version;
       this.persist();
-      this.setData({ reviewStatus: 'pending', reviewReason: '' });
+      this.setData({ reviewStatus: result.status, reviewReason: '', reviewVersion: this.draft.version });
       this.renderDraft();
       this.selectPart(2);
+      if (result.status !== 'pending') this.refreshReview();
     } catch (error) {
-      this.persist();
-      showError(error.message || (this.data.directPublish ? '暂时无法发布配方' : '暂时无法提交审核'), this);
+      if (store.accountId() === account) {
+        this.persist();
+        showError(error.message || '暂时无法提交审核', this);
+      }
     } finally { this.setData({ submitting: false }); }
-  },
-  async publishOfficial() {
-    const choice = await new Promise(resolve => wx.showModal({
-      title: '发布官方配方？', content: '配方将以调酒实验室名义发布到社区，并通过系统公告通知所有用户。',
-      confirmText: '发布', success: result => resolve(result.confirm), fail: () => resolve(false)
-    }));
-    if (!choice) {
-      if (this.dirty) this.persist();
-      return;
-    }
-    const { id } = await withLoading('正在发布配方', () => cloud.call('publishOfficialRecipe', { draft: this.draft, announce: true }));
-    const draftId = this.draft.id;
-    this.dirty = false;
-    this.draft = null;
-    try { store.write({ drafts: store.read().drafts.filter(item => item.id !== draftId) }); }
-    catch { showError('配方已发布，本机草稿暂未清除', this); }
-    store.refreshCatalog(true).catch(() => {});
-    wx.redirectTo({ url: `/pages/recipe/index?id=${encodeURIComponent(id)}` });
   },
   withdraw() {
     if (this.data.withdrawing) return;
@@ -283,6 +276,7 @@ Page({
     });
   },
   reopenDraft() {
+    this.draft.version = draftUtil.nextVersion(this.data.reviewVersion || this.draft.version);
     this.draft.status = 'draft';
     this.draft.authorized = false;
     this.persist();
@@ -290,9 +284,9 @@ Page({
     this.selectPart(2);
   },
   manage() {
-    const pages = getCurrentPages();
-    const prior = pages[pages.length - 2];
-    if (prior?.route === 'pages/library/index') wx.navigateBack();
+    const previousPages = getCurrentPages().slice(0, -1).reverse();
+    const delta = previousPages.findIndex(page => page.route === 'pages/library/index' && page.data.mode === 'manage') + 1;
+    if (delta) wx.navigateBack({ delta });
     else wx.redirectTo({ url: '/pages/library/index?mode=manage&tab=drafts' });
   }
 });

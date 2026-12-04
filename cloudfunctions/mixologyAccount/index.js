@@ -1,8 +1,8 @@
 const { createHash, randomInt } = require('node:crypto');
 const cloud = require('wx-server-sdk');
-const { createCommunity } = require('./community');
+const { createCommunity, isBundledRecipeImage, filterCommentNotices } = require('./community');
 const { createCredentials, expired } = require('./credentials');
-const { createAdministration, BROADCAST } = require('./administration');
+const { createAdministration, WELCOME_COVER, BROADCAST, SYSTEM_NAME } = require('./administration');
 const systemAccount = require('./system-account');
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
@@ -27,14 +27,15 @@ function validFile(value, accountId) {
 }
 
 function validRecipe(recipe, accountId, draft) {
+  const validImage = value => validFile(value, accountId) || isBundledRecipeImage(value);
   return object(recipe) && validId(recipe.id) && text(recipe.name, 30) && text(recipe.intro, 200) &&
-    validFile(recipe.cover, accountId) && Array.isArray(recipe.ingredients) && recipe.ingredients.length <= 30 &&
+    validImage(recipe.cover) && Array.isArray(recipe.ingredients) && recipe.ingredients.length <= 30 &&
     Array.isArray(recipe.tools) && recipe.tools.length <= 10 && recipe.tools.every(value => text(value, 30)) &&
     Array.isArray(recipe.tastes) && recipe.tastes.length <= 3 &&
     Array.isArray(recipe.steps) && recipe.steps.length <= 20 &&
     recipe.ingredients.every(item => object(item) && validId(item.id) && text(item.name, 30)) &&
     recipe.steps.every(step => object(step) && validId(step.id) && text(step.title, 50) && text(step.description, 500) &&
-      Array.isArray(step.uses) && step.uses.length <= 30 && validFile(step.image, accountId)) &&
+      Array.isArray(step.uses) && step.uses.length <= 30 && validImage(step.image)) &&
     (!draft || (recipe.author === 'me' && ['draft', 'pending'].includes(recipe.status)));
 }
 
@@ -71,7 +72,7 @@ function validChanges(changes, accountId) {
     Number.isSafeInteger(change.version) && change.version >= 0 && validValue(key, change.value, accountId));
 }
 
-function accountData(doc) {
+function accountData(doc, accountId = doc?._id) {
   const fields = doc?.fields || {};
   const state = {};
   const versions = {};
@@ -79,14 +80,22 @@ function accountData(doc) {
     state[key] = field.value;
     versions[key] = field.version;
   });
+  if (accountId === systemAccount) state.profile = { avatar: '', bio: '', ...state.profile, name: SYSTEM_NAME };
   return { state, versions };
 }
 
 async function listNotices(accountId) {
   const [personal, broadcasts] = await Promise.all([accountId, BROADCAST].map(recipient =>
     notifications.where({ recipient }).orderBy('createdAt', 'desc').limit(100).get()));
-  const data = [...personal.data, ...broadcasts.data].sort((a, b) => b.createdAt - a.createdAt).slice(0, 100);
-  const avatars = [...new Set(data.filter(item => item.authorAvatar && validFile(item.authorAvatar, item.authorId)).map(item => item.authorAvatar))];
+  const newest = [...personal.data, ...broadcasts.data].sort((a, b) => b.createdAt - a.createdAt).slice(0, 100);
+  const latest = await filterCommentNotices(db, newest);
+  const isSystemAuthor = item => item.authorId === systemAccount || item.recipient === BROADCAST;
+  const profile = latest.some(isSystemAuthor) ? accountData(await findAccount(systemAccount)).state.profile : null;
+  const data = latest.map(item => isSystemAuthor(item) ? {
+    ...item, authorName: SYSTEM_NAME, authorAvatar: profile?.avatar || ''
+  } : item);
+  const avatars = [...new Set(data.filter(item => item.authorAvatar && validFile(item.authorAvatar,
+    isSystemAuthor(item) ? systemAccount : item.authorId)).map(item => item.authorAvatar))];
   const links = new Map();
   while (avatars.length) {
     const fileList = avatars.splice(0, 40).map(fileID => ({ fileID, maxAge: 300 }));
@@ -97,11 +106,12 @@ async function listNotices(accountId) {
     id: item._id, category: item.category, title: item.title, summary: item.summary,
     body: item.body, time: item.time, icon: item.icon, recipeId: item.recipeId, authorId: item.authorId,
     authorName: item.authorName, createdAt: item.createdAt, commentId: item.commentId, messageType: item.messageType,
-    avatarImage: links.get(item.authorAvatar) || ''
+    avatarImage: item.cover === WELCOME_COVER ? WELCOME_COVER : links.get(item.authorAvatar) || ''
   }));
 }
 
-function defaultProfile() {
+function defaultProfile(accountId) {
+  if (accountId === systemAccount) return { version: 0, value: { name: SYSTEM_NAME, bio: '', avatar: '' } };
   const code = randomInt(36 ** 3).toString(36).toUpperCase().padStart(3, '0');
   return { version: 0, value: { name: `调酒师 ${code}`, bio: '', avatar: '' } };
 }
@@ -114,7 +124,7 @@ async function findAccount(accountId) {
 async function ensureAccount(accountId) {
   const existing = await findAccount(accountId);
   if (existing) return existing;
-  const initial = { _id: accountId, fields: { profile: defaultProfile() } };
+  const initial = { _id: accountId, fields: { profile: defaultProfile(accountId) } };
   try {
     await accounts.add({ data: initial });
     return initial;
@@ -133,7 +143,7 @@ async function snapshotAccount(accountId) {
     const ref = transaction.collection('mixology_accounts').doc(accountId);
     const { data } = await ref.get();
     if (data.fields?.profile) return data;
-    const fields = { ...data.fields, profile: defaultProfile() };
+    const fields = { ...data.fields, profile: defaultProfile(accountId) };
     await ref.set({ data: { fields, updatedAt: db.serverDate() } });
     return { fields };
   });
@@ -141,7 +151,7 @@ async function snapshotAccount(accountId) {
 
 async function snapshot(accountId) {
   const [doc, notices] = await Promise.all([snapshotAccount(accountId), listNotices(accountId)]);
-  return { ok: true, accountId, ...accountData(doc), notices };
+  return { ok: true, accountId, ...accountData(doc, accountId), notices };
 }
 
 async function synchronize(accountId, changes) {
@@ -162,12 +172,13 @@ async function synchronize(accountId, changes) {
         conflicts.push(key);
         return;
       }
-      fields[key] = { version: version + 1, mutation: change.id, value: change.value };
+      const value = key === 'profile' && accountId === systemAccount ? { ...change.value, name: SYSTEM_NAME } : change.value;
+      fields[key] = { version: version + 1, mutation: change.id, value };
       changed = true;
     });
     if (Buffer.byteLength(JSON.stringify(fields)) > 900000) return { ok: false, message: '云端个人记录容量已满' };
     if (changed) await ref.set({ data: { fields, updatedAt: db.serverDate() } });
-    return { ok: true, conflicts, ...accountData({ fields }) };
+    return { ok: true, conflicts, ...accountData({ fields }, accountId) };
   });
 }
 
@@ -175,7 +186,7 @@ const credentials = createCredentials({
   db,
   getPhoneNumber: (code, openid) => cloud.openapi.phonenumber.getPhoneNumber({ code, openid })
 });
-const administration = createAdministration({ db, cloud, accountData, validFile, systemAccount, findAccount: credentials.findAccount });
+const administration = createAdministration({ db, cloud, validFile, systemAccount });
 const community = createCommunity({ db, cloud, accountData, validFile, systemAccount, administration });
 const adminRecipeActions = new Set(['seedBuiltInRecipes', 'publishOfficialRecipe', 'reviewQueue', 'review']);
 
@@ -187,10 +198,16 @@ exports.main = async event => {
     const identity = event.session ? await credentials.authorize(event.session, caller) : null;
     if (credentials.accepts(event.action)) {
       if (event.action === 'accountCreate' && event.session && !identity) return expired();
-      return await credentials.handle(event, caller, identity, OPENID);
+      const result = await credentials.handle(event, caller, identity, OPENID);
+      if (result.ok && (event.action === 'accountCreate' || event.action === 'accountWechat')) {
+        try { await community({ action: 'register' }, result.accountId, true); }
+        catch { console.warn('mixologyAccount welcome message will retry on account connection'); }
+      }
+      return result;
     }
     if (event.session && !identity) return expired();
-    const accountId = identity?.accountId || caller;
+    if (event.action === 'security' && !identity) return expired();
+    const accountId = identity?.accountId || await credentials.accountForWechat(caller);
     if (administration.accepts(event.action) || adminRecipeActions.has(event.action)) {
       if (!identity) return expired();
       if (administration.accepts(event.action)) return await administration.handle(event, accountId);

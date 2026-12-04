@@ -1,22 +1,23 @@
+const { themedPage } = require('../../utils/theme');
 const nav = require('../../utils/nav');
 const store = require('../../utils/store');
 const catalog = require('../../utils/catalog');
 const discovery = require('../../utils/discovery');
 const { navigationFrame } = require('../../utils/layout');
 
-Page({
+themedPage({
   data: {
     allowed: false, scope: '全部', scopes: ['全部', '热门', '我的', '收藏夹', '点赞'],
     items: [], recommendations: discovery.recommendations, activeSlide: 0,
     pageVisible: false, bannerInView: false, filterOpen: false, scrolled: false,
-    filterGroups: [], progress: null, hasFilters: false, navHeight: 92
+    filterGroups: [], progress: null, hasFilters: false, navHeight: 92, loadingRecipes: true
   },
   onLoad() {
     const { top, height } = navigationFrame();
     this.setData({ navHeight: top + height });
   },
   onShow() {
-    if (!nav.showTab(this, 'home')) return;
+    nav.showTab(this, 'home');
     this.getTabBar()?.setData({ hidden: this.data.filterOpen });
     this.setData({ pageVisible: true });
     this.refresh();
@@ -39,6 +40,7 @@ Page({
   async loadRecipes(force = false) {
     await Promise.allSettled([store.refreshMyRecipes(), store.refreshCatalog(force)]);
     this.refresh();
+    if (this.data.loadingRecipes) this.setData({ loadingRecipes: false });
   },
   async onPullDownRefresh() {
     try { await this.loadRecipes(true); }
@@ -48,7 +50,9 @@ Page({
     const state = store.read();
     const filters = getApp().globalData.discoverFilters;
     const scope = state.loggedIn || this.data.scope === '热门' ? this.data.scope : '全部';
-    const base = store.recipes().filter(recipe => {
+    const recipes = store.recipes();
+    const recommendations = discovery.recommendations.filter(item => recipes.some(recipe => recipe.id === item.recipeId));
+    const base = recipes.filter(recipe => {
       if (scope === '我的') return recipe.author === 'me';
       if (scope === '收藏夹') return state.favorites.includes(recipe.id);
       if (scope === '点赞') return state.likes.includes(recipe.id);
@@ -59,7 +63,7 @@ Page({
     if (scope === '全部') items.sort((a, b) => Number(!!b.discovery) - Number(!!a.discovery));
     const progress = store.session();
     this.setData({
-      allowed: true, scope,
+      allowed: true, scope, recommendations, activeSlide: Math.min(this.data.activeSlide, Math.max(0, recommendations.length - 1)),
       items: items.map(item => ({ ...catalog.decorate(item, state.profile), saved: state.favorites.includes(item.id) })),
       progress: progress && !progress.trial ? progress : null,
       hasFilters: Object.values(filters).some(values => values.length)

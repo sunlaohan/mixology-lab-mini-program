@@ -1,0 +1,26 @@
+<lab-panel visible="{{visible}}" label="帮助与反馈" bind:dismiss="close" bind:dismissed="dismissed">
+  <view class="feedback-sheet {{keyboardHeight ? 'keyboard-open' : ''}}" style="--feedback-keyboard: {{keyboardHeight}}px;">
+    <view class="row between feedback-header">
+      <text class="section-title">帮助与反馈</text>
+      <button class="native-button feedback-close" bindtap="close" aria-label="关闭帮助与反馈"><lab-icon name="close" /></button>
+    </view>
+    <scroll-view scroll-y class="feedback-body">
+      <view class="row wrap small-gap">
+        <lab-chip wx:for="{{reasons}}" wx:key="*this" interactive compact selected="{{reason === item}}" tone="{{reason === item ? '' : 'raised'}}"
+          data-reason="{{item}}" bind:press="changeReason">{{item}}</lab-chip>
+      </view>
+      <textarea class="field feedback-input" value="{{text}}" maxlength="500" fixed adjust-position="{{false}}"
+        placeholder="请描述你遇到的问题…" aria-label="反馈内容" bindinput="input" bindkeyboardheightchange="keyboardChanged" />
+      <text wx:if="{{error}}" class="block small feedback-error">{{error}}</text>
+      <view wx:if="{{loggedIn}}" class="feedback-history">
+        <text class="subheading">反馈记录</text>
+        <view wx:for="{{reports}}" wx:key="id" class="feedback-record">
+          <text class="block feedback-record-text">{{item.text}}</text>
+          <text class="small muted">{{item.reason}} · {{item.created}}</text>
+        </view>
+        <text wx:if="{{!reports.length}}" class="small muted">还没有反馈记录。</text>
+      </view>
+    </scroll-view>
+    <view class="feedback-footer"><lab-button variant="primary" class="grow" bind:press="submit">提交反馈</lab-button></view>
+  </view>
+</lab-panel>

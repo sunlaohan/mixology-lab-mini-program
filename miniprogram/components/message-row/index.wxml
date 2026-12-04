@@ -7,6 +7,9 @@
   <lab-list-item class="inbox-item {{revealed ? 'revealed' : ''}}" bind:press="open"
     bindtouchstart="begin" bindtouchend="end" aria-label="{{item.title}}">
     <lab-image wx:if="{{item.avatarImage}}" class="inbox-avatar" src="{{item.avatarImage}}" mode="aspectFill" />
+    <view wx:elif="{{item.avatarIcon}}" class="inbox-avatar inbox-category-avatar {{item.id}}" aria-hidden="true">
+      <lab-icon name="{{item.avatarIcon}}" />
+    </view>
     <view wx:else class="message-placeholder inbox-avatar">{{item.initial}}</view>
     <view class="grow inbox-body">
       <view class="row between inbox-line">

@@ -3,6 +3,7 @@ const store = require('./store');
 
 function newMaterial() { return { id: store.id(), name: '', quantity: '', unit: 'mL' }; }
 function newStep() { return { id: store.id(), title: '', description: '', uses: [], seconds: '', image: '' }; }
+function nextVersion(version) { return 'V' + (Number(String(version || '').slice(1)) + 1); }
 function create(recipe) {
   const content = recipe ? store.clone(recipe) : {
     name: '', intro: '', cover: '', base: '金酒', tastes: [], level: '新手',
@@ -10,7 +11,7 @@ function create(recipe) {
   };
   return {
     ...content, id: store.id(), recipeId: recipe?.id || '', author: 'me', art: content.art || 'citrus',
-    status: 'draft', authorized: false, version: recipe ? 'V' + (Number(recipe.version.slice(1)) + 1) : 'V1'
+    status: 'draft', authorized: false, version: nextVersion(recipe?.version)
   };
 }
 
@@ -25,7 +26,7 @@ function tenths(value, limit, integer = false) {
 function validate(draft, forPreview) {
   const error = (part, text) => ({ part, text });
   if (draft.name.trim().length < 2 || draft.name.trim().length > 30) return error(0, '配方名称需要 2–30 个字');
-  if (!draft.cover && !forPreview) return error(0, '请为配方添加封面');
+  if (!draft.cover && !draft.builtIn && !forPreview) return error(0, '请为配方添加封面');
   if (!draft.tastes.length && !forPreview) return error(0, '请至少选择一种口味');
   const time = Number(draft.time);
   const active = Number(draft.active);
@@ -81,4 +82,4 @@ function splitTools(value) {
   return [...new Set(value.split(/[、，,\n]/).map(tool => tool.trim()).filter(Boolean))];
 }
 
-module.exports = { newMaterial, newStep, create, validate, viewOf, splitTools, units: catalog.UNITS };
+module.exports = { newMaterial, newStep, nextVersion, create, validate, viewOf, splitTools, units: catalog.UNITS };

@@ -1,2 +1,12 @@
+@import "../../styles/skeleton.wxss";
+
 :host { display: block; overflow: hidden; }
+.image-frame { position: relative; width: 100%; height: 100%; }
+.image-placeholder { position: absolute; inset: 0; }
 .image { display: block; width: 100%; height: 100%; }
+.image.pending { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.image.ready { animation: image-reveal var(--motion-quick, 160ms) ease-out both; }
+.image-frame.natural, .natural .image { height: auto; }
+.natural .image-placeholder { position: relative; aspect-ratio: 16 / 9; }
+
+@keyframes image-reveal { from { opacity: 0; } to { opacity: 1; } }

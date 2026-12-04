@@ -1,0 +1,11 @@
+.skeleton-fill { background: var(--skeleton-base, #20201f); }
+.skeleton-pulse { animation: skeleton-pulse 1.65s ease-in-out infinite; }
+
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: .66; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-pulse { animation: none; }
+}

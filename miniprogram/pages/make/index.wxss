@@ -3,9 +3,8 @@
 .progress { gap: 12rpx; margin: 14rpx 0 10rpx; }
 .progress-button { height: 37rpx; }
 .progress-button > view { width: 100%; height: 5rpx; border-radius: 5rpx; background: var(--line); transition: background-color var(--motion-standard) var(--motion-ease-out); }
-.progress-button .current { background: var(--gold); }
+.progress-button .current { background: var(--primary-bg); }
 .progress-button .done { background: #987449; }
 .step-art { width: 100%; }
 .timer { margin-top: 39rpx; min-height: 138rpx; }
 .digits { font-size: 52rpx; font-variant-numeric: tabular-nums; }
-.done-title { font-size: 66rpx; white-space: pre-line; margin: 36rpx 0; }

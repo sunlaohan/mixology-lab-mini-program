@@ -1,3 +1,5 @@
+<include src="../../styles/page-theme.wxml" />
+
 <block wx:if="{{allowed}}">
   <lab-nav title="{{title}}" back intercept-back bind:back="goBack" />
   <view wx:if="{{!recipe}}" class="page empty">
@@ -6,9 +8,8 @@
     <lab-button variant="primary" class="primary" bind:press="home">返回发现</lab-button>
   </view>
   <view wx:elif="{{mode === 'prep'}}" class="page with-dock">
-    <text class="title">先准备，再开始。</text>
-    <text class="lead">{{recipe.name}} · {{servings}} 份 · {{recipe.steps.length}} 个步骤</text>
-    <view class="section row between"><text class="section-title">材料核对</text><text class="micro muted">逐项确认已备齐</text></view>
+    <text class="block small muted">{{recipe.name}} · {{servings}} 份 · {{recipe.steps.length}} 个步骤</text>
+    <text class="section-title section">材料核对</text>
     <button wx:for="{{materials}}" wx:key="id" class="native-button list-row check-row" data-id="{{item.id}}" bindtap="toggleMaterial" aria-label="{{item.name}} {{item.checked ? '已备齐' : '未确认'}}">
       <view class="check {{item.checked ? 'checked' : ''}}">✓</view>
       <text class="grow">{{item.name}}</text><text class="small muted">{{item.amount}}</text>
@@ -47,13 +48,10 @@
       <lab-button variant="primary" trailing-icon="arrow" class="primary grow" bind:press="next"><text>{{last ? '完成制作' : '确认完成这一步'}}</text></lab-button>
     </view>
   </view>
-  <view wx:else class="page with-dock">
-    <text class="lang">MADE BY YOU</text>
-    <text class="title serif done-title">这一杯，
-有你的手艺。</text>
+  <view wx:else class="page with-dock {{!record.trial ? 'with-stacked-dock' : ''}}">
     <lab-photo class="step-art" variant="result" src="{{resultPhoto}}" tone="{{recipe.art}}" />
     <text class="section-title section">{{recipe.name}}</text>
-    <text class="small muted">{{servings}} 份 · 版本 {{recipe.version}} · {{record.trial ? '试做完成' : '制作已完成'}}</text>
+    <text class="small muted">{{servings}} 份 · 版本 {{recipe.version}}</text>
     <view class="notice section"><lab-icon name="check" /><view class="grow">{{record.trial ? '本次为草稿试做' : record.saved ? '已添加到制作记录' : '可以登录保存这次制作'}}</view></view>
     <view class="dock stacked">
       <lab-button variant="primary" wx:if="{{record.trial}}" class="primary" bind:press="goBack">返回草稿</lab-button>

@@ -51,6 +51,7 @@
     "lab-button": "/components/button/index",
     "lab-chip": "/components/chip/index",
     "lab-photo": "/components/photo/index",
+    "lab-skeleton": "/components/skeleton/index",
     "lab-notice": "/components/notice/index",
     "lab-list-item": "/components/list-item/index",
     "error-banner": "/components/error-banner/index"

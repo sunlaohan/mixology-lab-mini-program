@@ -1,3 +1,4 @@
+const { themedPage } = require('../../utils/theme');
 const { showError } = require('../../utils/feedback');
 const nav = require('../../utils/nav');
 const catalog = require('../../utils/catalog');
@@ -7,16 +8,17 @@ const messageView = require('../../utils/message-view');
 const { navigationFrame } = require('../../utils/layout');
 const { withLoading, clearLoading } = require('../../utils/loading');
 
-const titles = { author: '创作者主页', comments: '交流与心得', chat: '对话', 'chat-settings': '对话设置', notice: '通知详情', notices: '系统公告' };
-const loadingTitles = { author: '正在加载主页', comments: '正在加载心得', chat: '正在加载对话', 'chat-settings': '正在加载对话设置', notice: '正在加载通知', notices: '正在加载通知' };
+const titles = { author: '创作者主页', chat: '对话', 'chat-settings': '对话设置', notice: '通知详情', notices: '系统公告' };
+const skeletonLayouts = { author: 'profile', chat: 'chat', notice: 'article' };
 
-Page({
+themedPage({
   data: { allowed: false, mode: '', title: '', id: '', input: '', items: [], author: null, recipe: null, notice: null, submitting: false, noticeItems: [], noticeTab: 'activity', hasNoticeItems: false, hasMessages: false },
   onLoad(options) {
-    if (!nav.admit(this, options)) return;
+    if (options.mode === 'comments') return nav.recipeComments(options.id, options.reply, true);
     const { viewport, top, height } = navigationFrame();
-    this.initialReply = options.reply;
-    this.setData({ allowed: true, mode: options.mode, id: options.id, title: titles[options.mode] || '调酒实验室',
+    const title = options.mode === 'notices' && options.group === 'activity' ? '社交互动' : titles[options.mode] || '调酒实验室';
+    this.setData({ allowed: true, mode: options.mode, id: options.id, title,
+      loadingContent: true, skeletonLayout: skeletonLayouts[options.mode] || 'list',
       noticeGroup: options.group, paneHeight: viewport - top - height });
   },
   onShow() {
@@ -31,9 +33,8 @@ Page({
   async loadContent() {
     if (this.refreshing) return;
     this.setData({ loadingContent: true });
-    try {
-      await withLoading(loadingTitles[this.data.mode] || '正在加载', () => this.refresh(), { mask: false });
-    } finally { this.setData({ loadingContent: false }); }
+    try { await this.refresh(); }
+    finally { this.setData({ loadingContent: false }); }
   },
   async refresh() {
     if (this.refreshing) return;
@@ -44,19 +45,15 @@ Page({
       if (mode === 'author') {
         const self = id === 'me';
         if (id === 'official') {
-          this.setData({ author: catalog.authorFor(id, state.profile), items: store.recipes().filter(item => item.author === id).map(item => catalog.decorate(item, state.profile)) });
+          const result = await cloud.call('author', { id }).catch(() => null);
+          const creator = store.withCurrentProfile(result?.creator || catalog.authorFor(id, state.profile));
+          const recipes = result?.recipes || store.recipes().filter(item => item.official || item.author === id);
+          this.setData({ author: { ...creator, id }, items: recipes.map(item => catalog.decorate(item, state.profile)) });
         } else {
           const result = await cloud.call('author', { id: self ? store.accountId() : id });
-          this.setData({ author: self ? { ...result.creator, id: 'me' } : result.creator, followed: state.follows.includes(id), items: result.recipes.map(item => catalog.decorate(item, state.profile)), selfFollowing: state.follows.length });
+          const creator = store.withCurrentProfile(result.creator);
+          this.setData({ author: self ? { ...creator, id: 'me' } : creator, followed: state.follows.includes(id), items: result.recipes.map(item => catalog.decorate(item, state.profile)), selfFollowing: state.follows.length });
         }
-      }
-      if (mode === 'comments') {
-        const [recipe, { items }] = await Promise.all([store.fetchRecipe(id), cloud.call('comments', { id })]);
-        const roots = items.filter(item => !item.reply).map(item => ({ ...item, replies: items.filter(reply => reply.reply?.id === item.id) }));
-        const target = items.find(item => item.id === this.initialReply);
-        const parent = target && roots.find(item => item.id === (target.reply?.id || target.id) && item.status === 'approved');
-        this.initialReply = '';
-        this.setData({ recipe, items: roots, ...(parent ? { replyTo: { id: parent.id, name: parent.name }, focus: true } : {}) });
       }
       if (mode === 'notices') {
         await store.refreshNotices();
@@ -116,7 +113,7 @@ Page({
   noticeReply(event) {
     const { recipe, id, comment } = event.currentTarget.dataset;
     if (!store.read().noticesRead.includes(id)) store.toggle('noticesRead', id);
-    nav.go('social', { mode: 'comments', id: recipe, ...(comment ? { reply: comment } : {}) });
+    nav.recipeComments(recipe, comment);
   },
   async noticeLike(event) {
     const { id, comment } = event.currentTarget.dataset;
@@ -146,18 +143,14 @@ Page({
   chatSettings() { nav.go('social', { mode: 'chat-settings', id: this.data.id }); },
   notifyTarget() {
     const { notice, recipe } = this.data;
+    if (notice.category === '社区互动' && recipe) return nav.recipeComments(recipe.id);
     if (notice.authorId && !store.read().blocks.includes(notice.authorId)) return nav.go('social', { mode: 'author', id: notice.authorId });
-    if (notice.category === '社区互动' && recipe) return nav.go('social', { mode: 'comments', id: recipe.id });
     if (recipe) return nav.recipe(recipe.id);
     if (notice.category === '系统' && !notice.messageType) return nav.go('library', { mode: 'manage', tab: 'drafts' });
     showError('目标内容暂不可访问', this);
   },
   open(event) { nav.recipe(event.currentTarget.dataset.id); },
   input(event) { this.setData({ input: event.detail.value }); },
-  reply(event) {
-    const { id, name } = event.currentTarget.dataset;
-    nav.requireLogin(() => this.setData({ replyTo: { id, name }, focus: true }));
-  },
   clearReply() { this.setData({ replyTo: null, focus: false }); },
   openMessageMenu(event) {
     const item = this.data.items.find(entry => entry.id === event.currentTarget.dataset.id);
@@ -203,50 +196,34 @@ Page({
   submit() {
     const text = this.data.input.trim();
     if (this.data.submitting) return;
-    if (!text) return showError(this.data.mode === 'chat' ? '请输入消息内容' : '请填写制作心得', this);
+    if (!text) return showError('请输入消息内容', this);
     nav.requireLogin(async () => {
       if (this.data.submitting) return;
-      const { mode, id, replyTo } = this.data;
+      const { id, replyTo } = this.data;
       this.setData({ submitting: true });
       const requestId = this.pendingMessage?.text === text ? this.pendingMessage.id : store.id();
       this.pendingMessage = { text, id: requestId };
       try {
-        const { result, previous } = await withLoading(mode === 'chat' ? '正在发送消息' : '正在提交心得', async () => {
-          const result = await cloud.call(mode === 'chat' ? 'send' : 'submitComment', { id, text, replyId: replyTo?.id || '', requestId });
-          if (mode === 'chat') messageView.rememberReply(result.id, replyTo);
+        const { result, previous } = await withLoading('正在发送消息', async () => {
+          const result = await cloud.call('send', { id, text, replyId: replyTo?.id || '', requestId });
+          messageView.rememberReply(result.id, replyTo);
           const previous = new Set(this.data.items.map(item => item.id));
           this.pendingMessage = null;
           this.setData({ input: '', replyTo: null, focus: false });
           await this.refresh();
           return { result, previous };
         });
-        if (mode === 'chat') {
-          if (!result.id && replyTo) {
-            const sent = this.data.items.find(item => item.own && item.text === text && !previous.has(item.id));
-            if (sent) {
-              messageView.rememberReply(sent.id, replyTo);
-              this.setData({ items: this.data.items.map(item => item.id === sent.id ? { ...item, reply: replyTo } : item) });
-            }
+        if (!result.id && replyTo) {
+          const sent = this.data.items.find(item => item.own && item.text === text && !previous.has(item.id));
+          if (sent) {
+            messageView.rememberReply(sent.id, replyTo);
+            this.setData({ items: this.data.items.map(item => item.id === sent.id ? { ...item, reply: replyTo } : item) });
           }
-          wx.pageScrollTo({ selector: '#chat-end', duration: 150 });
         }
-        else wx.showToast({ title: '评论已提交审核', icon: 'none' });
+        wx.pageScrollTo({ selector: '#chat-end', duration: 150 });
       } catch (error) { showError(error.message || '发送失败，请重试', this); }
       finally { this.setData({ submitting: false }); }
     });
-  },
-  remove(event) {
-    const { id } = event.currentTarget.dataset;
-    wx.showModal({ title: '移除这条评论？', success: async result => {
-      if (!result.confirm) return;
-      try {
-        await withLoading('正在移除心得', async () => {
-          await cloud.call('removeComment', { id });
-          await this.refresh();
-        });
-      }
-      catch (error) { showError('暂时无法移除', this); }
-    } });
   },
   mute() { store.toggle('mutedThreads', this.data.id); this.refresh(); },
   report() { nav.go('account', { mode: 'report', target: this.data.author.name }); },

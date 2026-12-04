@@ -6,6 +6,7 @@ Component({
     surface: Boolean,
     divided: Boolean,
     expanded: Boolean,
+    hideArrow: Boolean,
     ariaLabel: String
   },
   methods: {

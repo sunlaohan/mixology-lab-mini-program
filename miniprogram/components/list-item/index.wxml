@@ -7,5 +7,5 @@
     </view>
     <slot wx:else />
   </view>
-  <lab-icon name="next" class="navigation-item-arrow {{expanded ? 'expanded' : ''}}" />
+  <lab-icon wx:if="{{!hideArrow}}" name="next" class="navigation-item-arrow {{expanded ? 'expanded' : ''}}" />
 </button>

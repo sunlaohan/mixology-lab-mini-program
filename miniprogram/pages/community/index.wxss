@@ -1,5 +1,11 @@
-.create { width: 112rpx; }
-.feed-tabs { margin-top: var(--space-16); }
+.feed-with-create { padding-bottom: calc(var(--tab-height) + var(--safe-bottom) + var(--space-16) + var(--tap-target)); }
+.feed-create {
+  position: fixed;
+  z-index: 8;
+  right: var(--space-24);
+  bottom: calc(var(--tab-height) + var(--safe-bottom) + var(--space-16));
+  width: 112rpx;
+}
 .feed { padding: 13rpx 0 var(--space-32); border-bottom: 1rpx solid var(--line); }
 .feed + .feed { padding-top: 32rpx; }
 .feed-author { margin-bottom: 18rpx; --list-item-block-padding: 0px; }
@@ -7,4 +13,3 @@
 .feed-frame { width: 100%; }
 .feed-pill { position: absolute; top: 22rpx; left: 22rpx; }
 .feed-actions { margin-top: 20rpx; gap: 32rpx; color: var(--secondary); font-size: 23rpx; }
-.open-recipe { margin-left: auto; padding: 12rpx 0 12rpx 12rpx; }

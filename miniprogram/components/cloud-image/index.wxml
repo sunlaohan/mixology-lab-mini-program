@@ -1,1 +1,6 @@
-<image wx:if="{{resolved}}" class="image" src="{{resolved}}" mode="{{mode}}" lazy-load="{{lazyLoad}}" binderror="onError" />
+<view class="image-frame {{mode === 'widthFix' ? 'natural' : ''}}">
+  <view wx:if="{{status === 'loading' || status === 'failed'}}"
+    class="image-placeholder skeleton-fill {{status === 'loading' ? 'skeleton-pulse' : ''}}" aria-hidden="true" />
+  <image wx:for="{{images}}" wx:key="version" class="image {{status === 'loaded' ? 'ready' : 'pending'}}" src="{{item.src}}"
+    data-version="{{item.version}}" mode="{{mode}}" lazy-load="{{lazyLoad}}" bindload="onLoad" binderror="onError" aria-hidden="{{status !== 'loaded'}}" />
+</view>

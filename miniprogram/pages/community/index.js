@@ -1,18 +1,16 @@
+const { themedPage } = require('../../utils/theme');
 const { showError } = require('../../utils/feedback');
 const nav = require('../../utils/nav');
 const store = require('../../utils/store');
 const catalog = require('../../utils/catalog');
-const { withLoading, clearLoading } = require('../../utils/loading');
 
-Page({
+themedPage({
   data: { allowed: false, mode: '推荐', tabs: ['推荐', '最新', '关注'], items: [] },
   onShow() {
-    if (!nav.showTab(this, 'community')) return;
-    if (this.loaded) this.reload();
-    else this.loadFeed();
+    nav.showTab(this, 'community');
+    if (this.loaded) this.reload(true);
+    else this.loadFeed(true);
   },
-  onHide() { clearLoading(this); },
-  onUnload() { clearLoading(this); },
   async onPullDownRefresh() {
     await this.reload(true);
     wx.stopPullDownRefresh();
@@ -32,20 +30,21 @@ Page({
   async loadFeed(force = false) {
     if (this.data.loadingFeed) return;
     this.setData({ loadingFeed: true });
-    try { await withLoading('正在加载社区', () => this.reload(force), { mask: false }); }
+    try { await this.reload(force); }
     finally { this.setData({ loadingFeed: false }); }
   },
   retry() { return this.loadFeed(true); },
   refresh() {
     const state = store.read();
     const mode = state.loggedIn ? this.data.mode : this.data.mode === '关注' ? '推荐' : this.data.mode;
-    const items = store.recipes().filter(recipe => !recipe.builtIn && recipe.author !== 'official' && (mode !== '关注' || state.follows.includes(recipe.author)));
+    const items = store.recipes().filter(recipe => mode !== '关注' || state.follows.includes(recipe.ownerId || recipe.author));
     items.sort(mode === '最新' ? (a, b) => b.newest - a.newest : (a, b) => (b.likeCount || 0) - (a.likeCount || 0) || b.newest - a.newest);
     this.setData({
       allowed: true, mode,
       items: items.map(recipe => ({
         ...catalog.decorate(recipe, state.profile),
         creator: recipe.creator || catalog.authorFor(recipe.author, state.profile),
+        official: recipe.official || recipe.author === 'official',
         liked: state.likes.includes(recipe.id),
         commentTotal: recipe.commentCount || 0
       }))
@@ -62,7 +61,7 @@ Page({
   create() { nav.requireLogin(() => nav.go('editor')); },
   open(event) { nav.recipe(event.currentTarget.dataset.id); },
   author(event) { nav.go('social', { mode: 'author', id: event.currentTarget.dataset.id }); },
-  comments(event) { nav.go('social', { mode: 'comments', id: event.currentTarget.dataset.id }); },
+  comments(event) { nav.recipeComments(event.currentTarget.dataset.id); },
   like(event) {
     if (event.currentTarget.dataset.author === 'me') {
       showError('这是你的配方', this);

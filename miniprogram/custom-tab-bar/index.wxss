@@ -1,4 +1,4 @@
-.tabs { position: fixed; z-index: 9; left: 0; right: 0; bottom: 0; height: calc(134rpx + env(safe-area-inset-bottom)); padding: 15rpx 0 calc(22rpx + env(safe-area-inset-bottom)); display: flex; background: var(--tabs-bg, #000); border-top: 1rpx solid #111; }
+.tabs { position: fixed; z-index: 9; left: 0; right: 0; bottom: 0; height: calc(134rpx + env(safe-area-inset-bottom)); padding: 15rpx 0 calc(22rpx + env(safe-area-inset-bottom)); display: flex; background: var(--bg, #000); border-top: 1rpx solid var(--line, #303030); }
 .tab { color: var(--muted, #8c8c8c); flex: 1; display: flex; flex-direction: column; gap: 8rpx; font-size: 17rpx; min-height: 82rpx; }
 .tab.selected { color: var(--tabs-active, #e9b674); }
 .indicator { position: relative; }

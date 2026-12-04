@@ -1,8 +1,10 @@
+<include src="../../styles/page-theme.wxml" />
+
 <block wx:if="{{allowed}}">
-  <lab-nav appearance="light" back blank />
+  <lab-nav title="搜索配方" back />
   <view class="search-page">
     <view class="row search-input">
-      <lab-icon name="search-light-new" />
+      <lab-icon name="home-search" />
       <input class="grow" placeholder="搜索配方、基酒或材料" placeholder-class="search-placeholder" maxlength="40" confirm-type="search"
         value="{{query}}" bindinput="input" bindconfirm="confirm" aria-label="搜索配方" />
       <button wx:if="{{query}}" class="native-button clear" bindtap="clearSearch" aria-label="清空搜索"><lab-icon name="close" /></button>
@@ -19,23 +21,24 @@
           <button wx:else class="native-button clear" bindtap="editHistory" aria-label="编辑搜索历史"><lab-icon name="search-clear-history" /></button>
         </view>
         <view class="row wrap pill-list">
-          <lab-chip wx:for="{{shownHistory}}" wx:key="*this" appearance="paper" compact interactive data-value="{{item}}" data-history="{{true}}" bind:press="pick">{{item}}{{editing ? ' ×' : ''}}</lab-chip>
+          <lab-chip wx:for="{{shownHistory}}" wx:key="*this" compact interactive data-value="{{item}}" data-history="{{true}}" bind:press="pick">{{item}}{{editing ? ' ×' : ''}}</lab-chip>
           <button wx:if="{{history.length > 5 && !editing}}" class="native-button history-toggle {{expanded ? '' : 'collapsed'}}" bindtap="expand" aria-label="{{expanded ? '收起历史' : '展开历史'}}">
-            <lab-icon name="search-history-collapse" />
+            <view class="history-toggle-icon"><lab-icon name="search-history-collapse" /></view>
           </button>
         </view>
       </view>
       <view class="search-group">
         <text class="group-title">搜索发现</text>
         <view class="row wrap pill-list">
-          <lab-chip wx:for="{{suggested}}" wx:key="*this" appearance="paper" compact interactive data-value="{{item}}" bind:press="pick">{{item}}</lab-chip>
+          <lab-chip wx:for="{{suggested}}" wx:key="*this" compact interactive data-value="{{item}}" bind:press="pick">{{item}}</lab-chip>
         </view>
       </view>
     </block>
 
     <view wx:else class="search-group">
       <text class="group-title">搜索结果</text>
-      <view wx:if="{{items.length}}" class="grid results"><recipe-card wx:for="{{items}}" wx:key="id" recipe="{{item}}" featured /></view>
+      <lab-skeleton wx:if="{{loadingResults}}" class="results" layout="portrait" />
+      <view wx:elif="{{items.length}}" class="grid results"><recipe-card wx:for="{{items}}" wx:key="id" recipe="{{item}}" featured /></view>
       <view wx:else class="empty"><text class="small">没有找到相关配方</text></view>
     </view>
   </view>

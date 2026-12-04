@@ -2,12 +2,27 @@ const { createHash } = require('node:crypto');
 
 const SYSTEM_NAME = '调酒实验室';
 const BROADCAST = 'all';
+const WELCOME_COVER = '/assets/cocktails/citrus-pour.jpg';
 const validAccount = id => typeof id === 'string' && /^[a-f0-9]{64}$/.test(id);
 const sha = (...parts) => createHash('sha256').update(parts.join(':')).digest('hex');
 const clean = value => typeof value === 'string' ? value.trim() : '';
 const date = value => new Date(value).toLocaleString('zh-CN', {
   timeZone: 'Asia/Shanghai', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false
 });
+
+function welcomeMessage(recipient, createdAt) {
+  return {
+    recipient, category: '系统', messageType: 'system-message', authorName: SYSTEM_NAME,
+    title: '欢迎来到调酒实验室', summary: '从一杯喜欢的风味开始，发现配方、记录制作，和同好聊聊。',
+    cover: WELCOME_COVER, icon: 'check', createdAt, time: date(createdAt),
+    content: [
+      { text: '你好，调酒师！\n\n', bold: true },
+      { text: '第一杯可以很简单。在「调酒」里搜搜手边的材料，选一份配方，跟着步骤和计时慢慢做。想喝得清爽些，也可以从无酒精配方开始。\n\n' },
+      { text: '碰到喜欢的配方，就收藏起来。做完这一杯，可以回看制作记录，也可以写下心得，记住这一杯的味道。\n\n' },
+      { text: '也欢迎来「品鉴室」看看同好今天做了什么，聊聊你的第一杯。' }
+    ]
+  };
+}
 
 class AdminError extends Error {}
 function requireValue(value, message) {
@@ -19,58 +34,14 @@ async function findOne(collection, filter) {
   return data[0];
 }
 
-function createAdministration({ db, cloud, systemAccount, findAccount, accountData, validFile }) {
-  const content = db.collection('mixology_content');
-  const accounts = db.collection('mixology_accounts');
+function createAdministration({ db, cloud, systemAccount, validFile }) {
   const notices = db.collection('mixology_notifications');
   const system = account => Boolean(systemAccount) && account === systemAccount;
-  const roleKey = id => sha('moderator', id);
 
-  async function moderator(account) {
-    if (system(account)) return true;
-    const role = await findOne(content, { _id: roleKey(account), kind: 'moderator', owner: account });
-    if (role) return role.enabled === true;
-    return !!await findOne(content, { kind: 'moderator', owner: account, enabled: true });
-  }
-
-  async function person(id, isModerator) {
-    const account = await findOne(accounts, { _id: id });
-    const name = accountData(account).state.profile?.name || `调酒师 ${id.slice(0, 5)}`;
-    return { id, name, moderator: isModerator, system: system(id) };
-  }
-
-  async function member(id) {
-    return validAccount(id) && (system(id) || !!await findOne(content, { _id: sha('member', id), kind: 'member' }));
-  }
-
-  async function resolveUser(identifier) {
-    const target = clean(identifier);
-    if (!target || target.length > 64) return '';
-    return validAccount(target) ? target : await findAccount?.(target);
-  }
-
-  async function listModerators() {
-    const grants = new Map();
-    for (let offset = 0; ; offset += 100) {
-      const { data } = await content.where({ kind: 'moderator' }).orderBy('_id', 'asc').skip(offset).limit(100).get();
-      for (const row of data) {
-        if (!validAccount(row.owner) || system(row.owner)) continue;
-        const current = grants.get(row.owner);
-        if (row._id === roleKey(row.owner) || (!current) || (current._id !== roleKey(row.owner) && row.enabled)) {
-          grants.set(row.owner, row);
-        }
-      }
-      if (data.length < 100) break;
-    }
-    const ids = [...grants.values()].filter(role => role.enabled).map(role => role.owner);
-    if (systemAccount) ids.unshift(systemAccount);
-    return Promise.all(ids.map(id => person(id, true)));
-  }
-
-  async function getMessage(id) {
+  async function getMessage(id, reader = BROADCAST) {
     requireValue(validAccount(id), '系统消息编号无效');
-    const notice = await findOne(notices, { _id: id, recipient: BROADCAST, messageType: 'system-message' });
-    requireValue(notice, '系统消息暂不可查看');
+    const notice = await findOne(notices, { _id: id, messageType: 'system-message' });
+    requireValue(notice && (notice.recipient === BROADCAST || notice.recipient === reader), '系统消息暂不可查看');
     return notice;
   }
 
@@ -79,11 +50,13 @@ function createAdministration({ db, cloud, systemAccount, findAccount, accountDa
   }
 
   async function displayMessage(notice, edit) {
-    const ids = [...messageImages(notice)];
-    const { fileList } = await cloud.getTempFileURL({ fileList: ids.map(fileID => ({ fileID, maxAge: 1800 })) });
+    const ids = [...messageImages(notice)].filter(file => file !== WELCOME_COVER);
+    const { fileList } = ids.length
+      ? await cloud.getTempFileURL({ fileList: ids.map(fileID => ({ fileID, maxAge: 1800 })) }) : { fileList: [] };
     const links = new Map(fileList.filter(file => file.status === 0).map(file => [file.fileID, file.tempFileURL]));
     const view = {
-      id: notice._id, title: notice.title, authorName: SYSTEM_NAME, coverUrl: links.get(notice.cover) || '',
+      id: notice._id, title: notice.title, authorName: SYSTEM_NAME,
+      coverUrl: notice.cover === WELCOME_COVER ? WELCOME_COVER : links.get(notice.cover) || '',
       content: notice.content.map((part, index) => ({ key: index, ...(part.image ? { image: links.get(part.image) || '' } : part) }))
     };
     if (edit) return {
@@ -120,18 +93,6 @@ function createAdministration({ db, cloud, systemAccount, findAccount, accountDa
   }
 
   const routes = {
-    async listModerators() { return { admins: await listModerators() }; },
-    async findModeratorCandidate(event) {
-      const id = await resolveUser(event.identifier);
-      requireValue(await member(id), '找不到该用户，请核对账号、手机号或用户 ID');
-      return { user: await person(id, await moderator(id)) };
-    },
-    async setModerator({ id, enabled }, account) {
-      requireValue(typeof enabled === 'boolean' && await member(id), '要设置的用户不存在');
-      requireValue(!system(id) || enabled, '初始化系统管理员不能移除');
-      if (!system(id)) await content.doc(roleKey(id)).set({ data: { kind: 'moderator', owner: id, enabled, updated: Date.now() } });
-      return { selfRemoved: id === account && !enabled };
-    },
     async listSystemMessages({ offset }) {
       const skip = Number.isInteger(offset) && offset >= 0 ? offset : 0;
       const { data } = await notices.where({ recipient: BROADCAST, messageType: 'system-message' })
@@ -139,7 +100,7 @@ function createAdministration({ db, cloud, systemAccount, findAccount, accountDa
       return { items: data.map(item => ({ id: item._id, title: item.title, summary: item.summary, time: item.time })), more: data.length === 20 };
     },
     async editSystemMessage({ id }) { return { notice: await displayMessage(await getMessage(id), true) }; },
-    async systemNoticeDetail({ id }) { return { notice: await displayMessage(await getMessage(id), false) }; },
+    async systemNoticeDetail({ id }, account) { return { notice: await displayMessage(await getMessage(id, account), false) }; },
     async saveSystemMessage(event, account) {
       const existing = event.id ? await getMessage(event.id) : null;
       requireValue(existing || (typeof event.requestId === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(event.requestId)), '系统消息编号无效');
@@ -170,14 +131,14 @@ function createAdministration({ db, cloud, systemAccount, findAccount, accountDa
   function accepts(action) { return Object.prototype.hasOwnProperty.call(routes, action); }
   async function handle(event, account) {
     try {
-      requireValue(event.action === 'systemNoticeDetail' || await moderator(account), '当前账号没有管理员权限');
+      requireValue(event.action === 'systemNoticeDetail' || system(account), '当前账号没有管理员权限');
       return { ok: true, ...await routes[event.action](event, account) };
     } catch (error) {
       if (error instanceof AdminError) return { ok: false, message: error.message };
       throw error;
     }
   }
-  return { accepts, handle, moderator, system };
+  return { accepts, handle, system };
 }
 
-module.exports = { createAdministration, SYSTEM_NAME, BROADCAST };
+module.exports = { createAdministration, welcomeMessage, WELCOME_COVER, SYSTEM_NAME, BROADCAST };

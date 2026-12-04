@@ -1,3 +1,4 @@
+.recipe-nav { position: sticky; top: 0; z-index: 7; display: block; }
 .hero { width: 100%; }
 .hero-badge { position: absolute; top: 25rpx; left: 25rpx; }
 .english { margin-top: 45rpx; }

@@ -1,19 +1,19 @@
+<include src="../../styles/page-theme.wxml" />
+
 <lab-nav wx:if="{{allowed && !draft}}" title="{{title}}" back />
-<view wx:if="{{draftLoadFailed}}" class="page empty">
+<view wx:if="{{draftLoading}}" class="page"><lab-skeleton layout="form" /></view>
+<view wx:elif="{{draftLoadFailed}}" class="page empty">
   <lab-button bind:press="retryDraft">重新加载</lab-button>
 </view>
 <block wx:if="{{allowed && draft}}">
   <lab-nav title="{{title}}" back />
-  <view wx:if="{{review}}" class="page with-dock">
-    <view class="review-summary">
-      <view class="badge"><lab-icon name="time" size="{{49}}" /></view>
-      <text class="title">{{reviewStatus === 'approved' ? '配方已发布' : reviewStatus === 'rejected' ? '配方审核未通过' : '配方正在审核中'}}</text>
-      <text class="lead">{{reviewReason || '审核结果将发送到消息中心。'}}</text>
-    </view>
-    <view class="surface row gap section">
+  <view wx:if="{{review}}" class="page with-dock {{reviewStatus === 'pending' || reviewStatus === 'rejected' || reviewStatus === 'withdrawn' ? 'with-stacked-dock' : ''}}">
+    <view class="surface row gap">
       <lab-photo class="thumb" variant="thumb" src="{{draft.cover}}" tone="{{draft.art}}" />
-      <view><text class="subheading">{{draft.name}}</text><text class="small muted">提交版本 {{draft.version}}</text></view>
+      <view><text class="subheading">{{draft.name}}</text><text class="small muted">提交版本 {{reviewVersion || draft.version}}</text></view>
     </view>
+    <lab-notice class="section"><lab-icon name="time" /><text>{{reviewStatus === 'approved' ? '配方已发布' : reviewStatus === 'rejected' ? '配方审核未通过' : reviewStatus === 'withdrawn' ? '已撤回审核' : '配方正在审核中'}}</text></lab-notice>
+    <text wx:if="{{reviewReason}}" class="lead">{{reviewReason}}</text>
     <view class="dock stacked">
       <lab-button variant="primary" class="primary" bind:press="manage">返回我的配方</lab-button>
       <lab-button wx:if="{{reviewStatus === 'pending'}}" variant="text" compact loading="{{withdrawing}}" bind:press="withdraw">撤回审核</lab-button>
@@ -21,7 +21,6 @@
     </view>
   </view>
   <view wx:else class="page with-dock">
-    <text class="block small muted">标准 1 份 · {{draft.recipeId ? '新版本尚未替换线上内容' : '仅自己可见的草稿'}}</text>
     <text class="block gold micro save-status">{{savedLabel}}</text>
     <view class="row small-gap editor-tabs">
       <lab-chip interactive selected="{{part === index}}" wx:for="{{parts}}" wx:key="*this" class="grow chip-host" data-part="{{index}}" bind:press="tab">{{item}}</lab-chip>
@@ -47,7 +46,6 @@
       </view>
     </block>
     <block wx:elif="{{part === 1}}">
-      <text class="section-title">材料用量</text>
       <text class="small muted">按标准 1 份填写材料和用量。</text>
       <view class="ingredient-list">
         <view wx:for="{{draft.ingredients}}" wx:key="id" class="ingredient">
@@ -65,8 +63,6 @@
       <text class="lead small">用顿号隔开不同工具。</text>
     </block>
     <block wx:else>
-      <text class="section-title serif">把每一步，说清楚。</text>
-      <text class="lead small">为步骤绑定材料、填写用量和计时。</text>
       <view class="stack steps">
         <view wx:for="{{stepsView}}" wx:key="id" class="surface" wx:for-index="stepIndex">
           <lab-list-item class="step-head" data-id="{{item.id}}" expanded="{{expanded === item.id}}" bind:press="expand"
@@ -101,7 +97,7 @@
     </block>
     <view class="dock">
       <lab-button wx:if="{{part === 2}}" bind:press="preview">预览</lab-button>
-      <lab-button variant="primary" wx:if="{{part === 2}}" class="primary grow" loading="{{submitting}}" bind:press="submit">{{directPublish ? '发布到社区' : '提交审核'}}</lab-button>
+      <lab-button variant="primary" wx:if="{{part === 2}}" class="primary grow" loading="{{submitting}}" bind:press="submit">{{draft.recipeId ? '重新发布' : '提交审核'}}</lab-button>
       <lab-button variant="primary" trailing-icon="arrow" wx:else class="primary" bind:press="forward"><text>下一步 · {{parts[part + 1]}}</text></lab-button>
     </view>
   </view>

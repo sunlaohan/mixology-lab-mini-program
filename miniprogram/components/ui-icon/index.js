@@ -17,8 +17,11 @@ const assetsBySize = {
 };
 
 const assets = {};
+const fixedColors = new Set(['arrow', 'plus-dark', 'banner-arrow', 'discovery-banner-next', 'home-save', 'back-light']);
 Object.keys(assetsBySize).forEach(size => {
-  assetsBySize[size].forEach(name => { assets[name] = { src: '/assets/icons/' + name + '.svg', size: Number(size) * 750 / 402 }; });
+  assetsBySize[size].forEach(name => {
+    assets[name] = { src: '/assets/icons/' + name + '.svg', size: Number(size) * 750 / 402, fixed: fixedColors.has(name) };
+  });
 });
 
 assets.user = assets['tab-profile'];

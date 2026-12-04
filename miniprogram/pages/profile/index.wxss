@@ -2,8 +2,8 @@
 .profile-avatar { width: 116rpx; height: 116rpx; font-size: 34rpx; }
 .avatar-trigger { position: relative; overflow: hidden; }
 .profile-avatar-image { position: absolute; inset: 0; }
-.nickname-trigger { width: 100%; min-height: var(--tap-target); justify-content: flex-start; gap: var(--space-8); font-size: 34rpx; font-weight: 600; }
-.nickname-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nickname-trigger { width: 100%; min-height: var(--tap-target); justify-content: flex-start; gap: var(--space-8); }
+.nickname-value { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 34rpx; font-weight: 600; }
 .nickname-pencil { flex-shrink: 0; width: 28rpx; height: 28rpx; }
 .profile-signout { flex-shrink: 0; }
 .profile-link { margin-top: 25rpx; }
@@ -23,4 +23,4 @@
 .nickname-close { width: var(--tap-target); height: var(--tap-target); margin-right: calc(-1 * var(--space-8)); color: var(--secondary); }
 .nickname-input { background: var(--raised); }
 .nickname-error { margin-top: var(--space-8); }
-.nickname-save { display: block; width: 100%; margin-top: var(--space-16); }
+.nickname-save { display: block; width: 100%; }

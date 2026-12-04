@@ -1,3 +1,4 @@
+const { themedPage } = require('../../utils/theme');
 const cloud = require('../../utils/cloud');
 const nav = require('../../utils/nav');
 const store = require('../../utils/store');
@@ -5,24 +6,23 @@ const media = require('../../utils/media');
 const { showError } = require('../../utils/feedback');
 const { withLoading, clearLoading } = require('../../utils/loading');
 
-const titles = { admins: '编辑管理员', messages: '编辑系统消息', message: '系统消息' };
 const formats = ['bold', 'italic', 'underline'];
 const confirm = options => new Promise(resolve => wx.showModal({
   ...options, success: result => resolve(result.confirm), fail: () => resolve(false)
 }));
 
-Page({
+themedPage({
   data: {
-    allowed: false, authorized: false, mode: '', title: '', system: false, admins: [], candidate: null,
-    identifier: '', messages: [], messageTitle: '', cover: '', coverUrl: '', loadError: false
+    allowed: false, authorized: false, mode: '', title: '',
+    messages: [], messageTitle: '', cover: '', coverUrl: '', loadError: false
   },
   onLoad(options) {
-    if (!nav.admit(this, options)) return;
-    const mode = Object.prototype.hasOwnProperty.call(titles, options.mode) ? options.mode : 'admins';
+    const mode = options.mode === 'message' ? 'message' : 'messages';
     this.messageId = options.id || '';
     this.requestId = store.id();
     this.imageFiles = new Map();
-    this.setData({ allowed: true, mode, title: titles[mode], messageId: this.messageId });
+    const title = mode === 'messages' ? '系统消息管理' : this.messageId ? '编辑系统消息' : '新建系统消息';
+    this.setData({ allowed: true, mode, title, messageId: this.messageId });
   },
   onShow() {
     if (this.data.allowed) nav.requireLogin(() => this.load());
@@ -33,32 +33,27 @@ Page({
     if (this.data.loading || (this.data.mode === 'message' && this.messageLoaded)) return;
     this.setData({ loading: true, loadError: false });
     try {
-      const authorized = await store.refreshModerator();
-      this.setData({ authorized, system: store.isSystemAdmin() });
+      const authorized = await store.refreshSystemAdmin();
+      this.setData({ authorized });
       if (!authorized) return;
-      await withLoading('正在加载', async () => {
-        if (this.data.mode === 'admins') return this.loadAdmins();
-        if (this.data.mode === 'messages') return this.loadMessages();
-        if (this.messageId) {
-          const { notice } = await cloud.call('editSystemMessage', { id: this.messageId });
-          this.version = notice.version;
-          this.restoreContents = notice.content;
-          notice.images.forEach(({ file, url }) => this.imageFiles.set(url, file));
-          this.setData({ messageTitle: notice.title, cover: notice.cover, coverUrl: notice.coverUrl });
-          this.messageLoaded = true;
-          this.restoreEditor();
-        } else {
-          this.messageLoaded = true;
-        }
-      }, { mask: false });
+      if (this.data.mode === 'messages') {
+        await this.loadMessages();
+      } else if (this.messageId) {
+        const { notice } = await cloud.call('editSystemMessage', { id: this.messageId });
+        this.version = notice.version;
+        this.restoreContents = notice.content;
+        notice.images.forEach(({ file, url }) => this.imageFiles.set(url, file));
+        this.setData({ messageTitle: notice.title, cover: notice.cover, coverUrl: notice.coverUrl });
+        this.messageLoaded = true;
+        this.restoreEditor();
+      } else {
+        this.messageLoaded = true;
+      }
+      this.setData({ contentReady: true });
     } catch (error) {
       this.setData({ loadError: true });
       showError(error.message || '暂时无法加载，请重试', this);
     } finally { this.setData({ loading: false }); }
-  },
-  async loadAdmins() {
-    const { admins } = await cloud.call('listModerators');
-    this.setData({ admins });
   },
   async loadMessages(more = false) {
     const { items, more: hasMore } = await cloud.call('listSystemMessages', { offset: more ? this.data.messages.length : 0 });
@@ -70,43 +65,6 @@ Page({
     try { await this.loadMessages(true); }
     catch (error) { showError(error.message || '暂时无法加载消息', this); }
     finally { this.setData({ loading: false }); }
-  },
-  inputIdentifier(event) { this.setData({ identifier: event.detail.value, candidate: null }); },
-  async findUser() {
-    const identifier = this.data.identifier.trim();
-    if (this.data.searching || !identifier) return;
-    this.setData({ searching: true, candidate: null });
-    try {
-      const { user } = await withLoading('正在查找用户', () => cloud.call('findModeratorCandidate', { identifier }));
-      if (this.data.identifier.trim() === identifier) this.setData({ candidate: user });
-    } catch (error) { showError(error.message || '暂时无法查找用户', this); }
-    finally { this.setData({ searching: false }); }
-  },
-  async updateAdmin(event) {
-    const { id, enabled } = event.currentTarget.dataset;
-    const user = enabled ? this.data.candidate : this.data.admins.find(item => item.id === id);
-    if (this.data.updating || !user || user.id !== id || user.system) return;
-    this.setData({ updating: true });
-    try {
-      if (!await confirm({ title: enabled ? '设为管理员？' : '移除管理员？', content: user.name, confirmText: '确认' })) return;
-      const { selfRemoved } = await withLoading('正在更新管理员', () => cloud.call('setModerator', { id, enabled }));
-      this.setData({ candidate: null, identifier: '' });
-      if (selfRemoved) {
-        await store.refreshModerator();
-        this.setData({ authorized: false, admins: [] });
-      } else await this.loadAdmins();
-    } catch (error) { showError(error.message || '暂时无法更新管理员', this); }
-    finally { this.setData({ updating: false }); }
-  },
-  async seedRecipes() {
-    if (this.data.seeding || !this.data.system) return;
-    this.setData({ seeding: true });
-    try {
-      const { total } = await withLoading('正在同步内置配方', () => cloud.call('seedBuiltInRecipes'));
-      this.setData({ seeded: true });
-      wx.showToast({ title: `已同步 ${total} 份内置配方`, icon: 'none' });
-    } catch (error) { showError(error.message || '暂时无法同步内置配方', this); }
-    finally { this.setData({ seeding: false }); }
   },
   openMessage(event) { nav.go('admin', { mode: 'message', id: event.currentTarget.dataset.id || '' }); },
   inputTitle(event) { this.setData({ messageTitle: event.detail.value }); },

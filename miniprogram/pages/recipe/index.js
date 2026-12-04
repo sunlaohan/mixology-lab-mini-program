@@ -1,49 +1,68 @@
+const { themedPage } = require('../../utils/theme');
 const { showError } = require('../../utils/feedback');
 const catalog = require('../../utils/catalog');
 const nav = require('../../utils/nav');
 const store = require('../../utils/store');
-const { withLoading, clearLoading } = require('../../utils/loading');
+const { navigationFrame } = require('../../utils/layout');
+const { withLoading } = require('../../utils/loading');
 
-Page({
+themedPage({
   data: { allowed: false, recipe: null, preview: false, mode: 'detail', servings: 1, materials: [], liked: false, favorite: false },
   onLoad(options) {
-    if (!nav.admit(this, options)) return;
+    this.recipeOptions = options;
     this.recipeId = options.id;
-    this.setData({ allowed: true, preview: options.preview === '1', mode: options.mode || 'detail' });
+    const preview = options.preview === '1';
+    this.commentsScrollPending = !preview && options.mode !== 'share' && (options.comments === '1' || !!options.reply);
+    const frame = this.commentsScrollPending ? navigationFrame() : null;
+    this.navHeight = frame ? frame.top + frame.height : 0;
+    this.setData({ preview, loadingRecipe: !preview, mode: options.mode || 'detail',
+      initialReply: options.reply || '', commentsMinHeight: frame ? Math.max(0, frame.viewport - this.navHeight) : 0 });
   },
   onShow() {
-    if (!this.data.allowed) return;
-    this.refresh();
+    if (!nav.protectPage(this, 'recipe', this.recipeOptions)) return;
+    if (!this.data.allowed) this.setData({ allowed: true });
+    if (this.data.preview || !this.data.loadingRecipe) this.refresh();
     if (!this.data.preview) this.loadRecipe();
     else if (!this.data.recipe) showError('这份草稿暂时无法查看', this);
   },
-  onHide() { clearLoading(this); },
-  onUnload() { clearLoading(this); },
   async loadRecipe() {
     if (this.fetchingRecipe) return;
     this.fetchingRecipe = true;
-    const fetch = () => store.fetchRecipe(this.recipeId);
     const needsContent = !this.data.recipe;
     if (needsContent) this.setData({ loadingRecipe: true, loadError: false });
     try {
-      const recipe = needsContent ? await withLoading('正在加载配方', fetch, { mask: false }) : await fetch();
+      const recipe = await store.fetchRecipe(this.recipeId, { manage: this.data.mode === 'manage' });
       this.refresh(recipe);
       if (!recipe) showError('这份配方暂时无法查看', this);
     } catch (error) {
       if (needsContent) {
-        this.setData({ loadError: true });
+        this.refresh();
+        this.setData({ loadError: !this.data.recipe });
         showError('暂时无法加载配方，请重试', this);
       }
     } finally {
       this.fetchingRecipe = false;
-      if (needsContent) this.setData({ loadingRecipe: false });
+      if (needsContent) this.setData({ loadingRecipe: false }, () => this.scrollToComments());
+      else this.scrollToComments();
     }
+  },
+  scrollToComments() {
+    if (!this.commentsScrollPending || !this.data.recipe) return;
+    const pages = getCurrentPages();
+    if (pages[pages.length - 1] !== this) return;
+    this.createSelectorQuery().select('#recipe-comments').boundingClientRect().selectViewport().scrollOffset().exec(([section, viewport]) => {
+      const current = getCurrentPages();
+      if (!section || !viewport || current[current.length - 1] !== this) return;
+      this.commentsScrollPending = false;
+      wx.pageScrollTo({ scrollTop: Math.max(0, viewport.scrollTop + section.top - this.navHeight - 8), duration: 250 });
+    });
   },
   refresh(reference) {
     const state = store.read();
     const draft = this.data.preview && state.drafts.find(item => item.id === this.recipeId);
     const recipe = this.data.preview ? (draft ? catalog.decorate(draft, state.profile) : null)
-      : reference === undefined ? store.recipeById(this.recipeId) : reference;
+      : reference !== undefined ? reference
+        : this.data.mode === 'manage' ? this.data.recipe : store.recipeById(this.recipeId);
     const current = store.session();
     this.setData({
       recipe,
@@ -71,9 +90,34 @@ Page({
   tapFavorite() { nav.requireLogin(() => { store.toggle('favorites', this.recipeId); this.refresh(); }); },
   sharePage() { nav.go('recipe', { mode: 'share', id: this.recipeId }); },
   author() { nav.go('social', { mode: 'author', id: this.data.recipe.author }); },
-  comments() { nav.go('social', { mode: 'comments', id: this.recipeId }); },
   home() { wx.switchTab({ url: '/pages/home/index' }); },
   open() { nav.recipe(this.recipeId); },
+  editManagedRecipe() {
+    if (this.data.mode === 'manage' && this.data.recipe?.canManage && !this.data.deletingRecipe) {
+      nav.go('editor', { recipeId: this.recipeId });
+    }
+  },
+  deleteManagedRecipe() {
+    if (this.data.mode !== 'manage' || !this.data.recipe?.canManage || this.data.deletingRecipe) return;
+    const account = store.accountId();
+    wx.showModal({
+      title: '删除这份配方？',
+      content: '删除后，配方将从公开列表和「我的配方」移除，待审核的修订也会取消。',
+      confirmText: '删除',
+      confirmColor: '#ed9c89',
+      success: async result => {
+        if (!result.confirm || this.data.deletingRecipe || store.accountId() !== account) return;
+        this.setData({ deletingRecipe: true });
+        try {
+          const removed = await withLoading('正在删除配方', () => store.removeRecipe(this.recipeId));
+          if (removed && getCurrentPages().slice(-1)[0] === this) {
+            wx.navigateBack({ fail: () => wx.redirectTo({ url: '/pages/library/index?mode=manage' }) });
+          }
+        } catch (error) { showError(error.message || '删除失败', this); }
+        finally { this.setData({ deletingRecipe: false }); }
+      }
+    });
+  },
   prepare() {
     const current = store.session();
     if (this.data.canResume && current) return nav.go('make', { mode: 'steps' });
@@ -89,22 +133,20 @@ Page({
       }
     });
   },
-  more() {
+  report() {
     const recipe = this.data.recipe;
-    if (recipe.author === 'me') {
-      nav.requireLogin(() => nav.go('editor', { recipeId: recipe.id }));
-      return;
-    }
+    if (!recipe || recipe.author === 'me') return;
     wx.showActionSheet({
       itemList: ['举报与说明'],
       success: () => nav.requireLogin(() => nav.go('account', { mode: 'report', target: recipe.name }))
     });
   },
   onShareAppMessage() {
+    const shareable = !this.data.preview && this.data.recipe && this.data.recipe.visibility !== 'hidden';
     return {
       title: this.data.recipe?.name || '调酒实验室',
-      path: this.data.preview || !this.data.recipe ? '/pages/home/index' : `/pages/recipe/index?id=${encodeURIComponent(this.recipeId)}`,
-      imageUrl: this.data.preview ? '' : this.data.recipe?.displayCover || ''
+      path: shareable ? `/pages/recipe/index?id=${encodeURIComponent(this.recipeId)}` : '/pages/home/index',
+      imageUrl: shareable ? this.data.recipe.displayCover || '' : ''
     };
   }
 });

@@ -1,3 +1,5 @@
+<include src="../../styles/page-theme.wxml" />
+
 <block wx:if="{{allowed}}">
   <view class="home-backdrop"><image src="/assets/discovery/home-glow.jpg" mode="aspectFill" /></view>
   <lab-nav class="home-nav {{scrolled ? 'filled' : ''}}" appearance="transparent" blank />
@@ -12,7 +14,7 @@
       </button>
     </view>
 
-    <view class="recommendations">
+    <view hidden="{{!recommendations.length}}" class="recommendations">
       <swiper class="recommendation-swiper" circular interval="5500" duration="480" easing-function="easeInOutCubic"
         autoplay="{{pageVisible && bannerInView && !filterOpen}}" bindchange="slideChanged">
         <swiper-item wx:for="{{recommendations}}" wx:key="recipeId">
@@ -48,7 +50,8 @@
       </button>
     </view>
 
-    <view wx:if="{{items.length}}" class="discovery-grid grid">
+    <lab-skeleton wx:if="{{loadingRecipes}}" class="discovery-grid" layout="grid" />
+    <view wx:elif="{{items.length}}" class="discovery-grid grid">
       <recipe-card wx:for="{{items}}" wx:key="id" recipe="{{item}}" discovery saved="{{item.saved}}" bind:favorite="favorite" />
     </view>
     <view wx:else class="empty">
@@ -76,7 +79,7 @@
       </scroll-view>
       <view class="row filter-actions">
         <lab-button variant="outline" class="reset-filters" bind:press="resetFilters">重置</lab-button>
-        <lab-button variant="ink" class="grow" bind:press="applyFilters">查看配方</lab-button>
+        <lab-button variant="primary" class="grow" bind:press="applyFilters">查看配方</lab-button>
       </view>
     </view>
   </lab-panel>

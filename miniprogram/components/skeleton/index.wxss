@@ -1,0 +1,29 @@
+@import "../../styles/skeleton.wxss";
+
+:host { display: block; }
+.light { --skeleton-base: #e6e8e7; }
+.image { border-radius: var(--radius-photo, 34rpx); }
+.lines { flex: 1; min-width: 0; }
+.line { height: 18rpx; border-radius: 20rpx; }
+.primary { width: 42%; height: 24rpx; }
+.secondary { width: 65%; margin-top: 13rpx; }
+.grid, .portrait { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28rpx 22rpx; }
+.card-image { aspect-ratio: 184 / 208; margin-bottom: 14rpx; }
+.portrait .card-image { aspect-ratio: 169 / 137; }
+.avatar-line { display: flex; align-items: center; gap: 22rpx; }
+.avatar { width: 78rpx; height: 78rpx; flex-shrink: 0; border-radius: 50%; }
+.list-row { display: flex; align-items: center; min-height: 142rpx; }
+.list-row .avatar-line { width: 100%; }
+.hero { aspect-ratio: 354 / 253; }
+.feed .hero { margin: 22rpx 0; aspect-ratio: 354 / 256; }
+.recipe .lines, .article .hero { margin: 24rpx 0; }
+.article .hero { aspect-ratio: 16 / 9; }
+.paragraph { margin: 26rpx 0; width: 82%; }
+.paragraph:last-child { width: 53%; }
+.profile-card { min-height: 150rpx; margin-top: 28rpx; }
+.field-row { margin-bottom: 32rpx; }
+.field { height: 94rpx; margin-top: 13rpx; }
+.chat-row { margin-bottom: 28rpx; }
+.chat-row.own { flex-direction: row-reverse; }
+.bubble { width: 54%; height: 87rpx; }
+.own .bubble { width: 42%; }

@@ -1,4 +1,7 @@
-.inbox { min-height: 86vh; background: var(--paper); color: var(--ink); }
-.inbox-empty { padding: 52rpx var(--gutter); color: var(--ink-muted); font-size: 23rpx; text-align: center; }
-.inbox .empty { min-height: 32vh; color: var(--ink-soft); }
+.inbox { min-height: 86vh; background: var(--bg); color: var(--text); }
+.inbox-guest { display: flex; align-items: center; justify-content: center; }
+.inbox-skeleton { padding: 0 var(--space-12); --skeleton-base: var(--raised); }
+.inbox-group-row + .inbox-thread-row { margin-top: var(--space-16); }
+.inbox-empty { padding: 52rpx var(--space-12); color: var(--muted); font-size: 23rpx; text-align: center; }
+.inbox .empty { min-height: 32vh; }
 .message-nav { position: sticky; top: 0; z-index: 7; display: block; }

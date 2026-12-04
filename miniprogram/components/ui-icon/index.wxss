@@ -1,3 +1,4 @@
 :host { display: inline-flex; flex-shrink: 0; vertical-align: middle; }
 .icon-image { display: block; }
+.icon-image:not(.fixed) { filter: var(--icon-filter, none); }
 .icon-glyph { display: flex; align-items: center; justify-content: center; line-height: 1; }

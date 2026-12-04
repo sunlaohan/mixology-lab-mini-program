@@ -1,13 +1,15 @@
+const { themedPage, selectTheme } = require('../../utils/theme');
 const { showError, clearError } = require('../../utils/feedback');
 const nav = require('../../utils/nav');
 const store = require('../../utils/store');
 const media = require('../../utils/media');
 const cloud = require('../../utils/cloud');
 const { withLoading, clearLoading } = require('../../utils/loading');
+const { reasons, recordReport } = require('../../utils/reports');
 
 const titles = {
-  age: '成年确认', login: '调酒实验室账号', settings: '设置与隐私',
-  privacy: '私信接收设置', security: '账号与安全', help: '帮助与反馈', report: '举报与说明', blocks: '拉黑名单', profile: '编辑资料'
+  login: '登录', settings: '设置与隐私',
+  privacy: '私信接收设置', security: '账号与安全', report: '举报与说明', blocks: '拉黑名单', profile: '编辑资料'
 };
 const privacyOptions = [
   { name: '所有人', hint: '允许同好从创作者主页发起交流' },
@@ -16,42 +18,59 @@ const privacyOptions = [
 ];
 const authTitles = {
   login: '登录', signup: '创建账号', recover: '找回账号或密码',
-  reset: '设置新密码', change: '修改密码', code: '更新恢复码', saveCode: '保存恢复码'
+  reset: '设置新密码', change: '修改密码', rename: '修改账号', rebind: '换绑微信',
+  code: '更新恢复码', saveCode: '保存恢复码'
 };
 const validUsername = /^(?!\d{11}$)[a-zA-Z0-9_]{3,24}$/;
 const phoneUsername = /^(?:1\d{10}|\+[1-9]\d{3,14})$/;
+const passwordVerification = ['change', 'rename', 'rebind', 'code'];
+const accountInput = ['login', 'signup', 'rename'];
+const passwordInput = ['login', 'signup', 'reset', 'change'];
+const passwordFields = ['currentPassword', 'password', 'confirmPassword'];
 const authActions = {
   login: 'accountLogin', signup: 'accountCreate', recover: 'accountRecover',
-  reset: 'accountReset', change: 'accountChangePassword', code: 'accountRotateRecovery'
+  reset: 'accountReset', change: 'accountChangePassword', code: 'accountRotateRecovery',
+  rename: 'accountChangeUsername', rebind: 'accountRebindWechat'
 };
 const authLoading = {
   login: '正在登录', signup: '正在创建账号', recover: '正在找回账号',
-  reset: '正在重置密码', change: '正在修改密码', code: '正在更新恢复码'
+  reset: '正在重置密码', change: '正在修改密码', code: '正在更新恢复码', rename: '正在修改账号', rebind: '正在换绑微信'
 };
 
-Page({
+themedPage({
   data: {
-    mode: 'age', title: '', allowed: false, loggedIn: false, consent: false, ageDenied: false,
-    privacyOptions, profile: {}, feedback: '', reasons: ['使用问题', '内容问题', '骚扰或广告', '其他'],
-    reason: '使用问题', loggingIn: false, fillingPhone: false, hasPassword: false, accountName: '', securityReady: false, securityError: false,
+    mode: 'settings', title: '', allowed: false, loggedIn: false,
+    privacyOptions, profile: {}, feedback: '', reasons, reason: reasons[0],
+    loggingIn: false, fillingPhone: false, hasPassword: false, accountName: '', securityReady: false, securityError: false,
     authScreen: 'login', authTitle: '登录', authUsername: '', recoveryMethod: 'wechat',
     recoveryInput: '', recoveryName: '', recoveryCode: '', password: '', currentPassword: '',
-    confirmPassword: '', agreed: false
+    confirmPassword: '', agreed: false, visiblePasswords: {}
   },
   onLoad(options) {
+    if (options.mode === 'age') {
+      wx.switchTab({ url: '/pages/home/index' });
+      return;
+    }
     const mode = titles[options.mode] ? options.mode : 'settings';
-    if (mode !== 'age' && !nav.admit(this, options)) return;
+    this.openFeedbackOnReady = options.mode === 'help';
     this.setData({ allowed: true, mode, title: titles[mode], target: options.target || '' });
     this.refresh();
-    if (mode === 'login') this.showAuth(options.screen || 'login');
+    if (mode === 'login') {
+      this.destinationAfterLogin = nav.loginDestination(options.next);
+      this.showAuth(options.screen || 'login', options.from === 'security');
+    }
   },
+  onReady() { if (this.openFeedbackOnReady) this.openFeedback(); },
   onShow() {
     if (!this.data.allowed) return;
     this.refresh();
     if (this.data.mode === 'security' && store.accountId()) this.loadSecurity();
     if (this.data.mode === 'blocks' && store.accountId()) this.loadBlocks();
   },
-  onHide() { clearLoading(this); },
+  onHide() {
+    clearLoading(this);
+    if (Object.keys(this.data.visiblePasswords).length) this.setData({ visiblePasswords: {} });
+  },
   onUnload() {
     clearLoading(this);
     if (this.data.mode === 'login' && !store.read().loggedIn) getApp().globalData.loginAction = null;
@@ -59,58 +78,70 @@ Page({
   refresh() {
     const state = store.read();
     this.setData({
-      ageDenied: state.age === 'underage', loggedIn: state.loggedIn, privacy: state.privacy,
-      profile: state.profile, blocks: state.blocks.map(id => this.blockProfiles?.[id] || {
+      loggedIn: state.loggedIn, restoringAccount: getApp().globalData.restoringAccount, privacy: state.privacy,
+      profile: state.profile, systemAdmin: store.isSystemAdmin(), blocks: state.blocks.map(id => this.blockProfiles?.[id] || {
         id, name: '用户 ' + id.slice(0, 5), avatar: '用'
-      }), reports: state.reports
+      })
     });
   },
+  toggleTheme() {
+    try { selectTheme(this, this.data.theme.mode === 'dark' ? 'light' : 'dark'); }
+    catch { showError('暂时无法保存外观设置，请重试', this); }
+  },
   async loadBlocks() {
+    if (this.readingBlocks) return;
     const account = store.accountId();
+    this.readingBlocks = true;
+    this.setData({ loadingBlocks: !this.blockProfiles });
     try {
-      const { profiles } = await withLoading('正在加载名单', async () => {
-        await store.flushCloud();
-        return cloud.call('listBlocks');
-      }, { mask: false });
+      await store.flushCloud();
+      const { profiles } = await cloud.call('listBlocks');
       if (account !== store.accountId()) return;
       this.blockProfiles = Object.fromEntries(profiles.map(profile => [profile.id, profile]));
       this.refresh();
     } catch (error) {
       showError(error.message || '暂时无法加载用户资料', this);
+    } finally {
+      this.readingBlocks = false;
+      this.setData({ loadingBlocks: false });
     }
   },
-  toggleConsent() { this.setData({ consent: !this.data.consent }); },
-  allowAge() {
-    if (!this.data.consent || this.data.ageDenied) return;
-    store.write({ age: 'adult' });
-    const data = getApp().globalData;
-    const path = data.pendingPath || '/pages/home/index';
-    data.pendingPath = '';
-    wx.reLaunch({ url: path });
-  },
-  denyAge() {
-    store.write({ age: 'underage' });
-    this.setData({ ageDenied: true });
-  },
-  showAuth(screen) {
+  showAuth(screen, fromSecurity = this.data.fromSecurity) {
     clearError(this);
-    const canOpenDirectly = ['login', 'signup', 'recover', 'change', 'code'].includes(screen);
+    const canOpenDirectly = ['login', 'signup', 'recover'].includes(screen) || (store.accountId() && passwordVerification.includes(screen));
     const authScreen = canOpenDirectly ? screen : 'login';
     this.pendingSession = '';
     this.setData({
-      authScreen, authTitle: authTitles[authScreen], password: '', currentPassword: '',
+      authScreen, authTitle: authTitles[authScreen], fromSecurity, verifyCurrentPassword: passwordVerification.includes(authScreen),
+      showAccountInput: accountInput.includes(authScreen), showPasswordInput: passwordInput.includes(authScreen),
+      authUsername: screen === 'rename' ? '' : this.data.authUsername, password: '', currentPassword: '', visiblePasswords: {},
       confirmPassword: '', recoveryInput: '', recoveryName: '', recoveryCode: '', recoveryMethod: 'wechat',
       agreed: false
     });
   },
   openAuth(event) {
     const { screen } = event.currentTarget.dataset;
-    if (this.data.mode !== 'login') return nav.go('account', { mode: 'login', screen });
+    if (this.data.mode !== 'login') return nav.go('account', { mode: 'login', screen, from: 'security' });
     if (!this.data.loggingIn && !this.data.fillingPhone) this.showAuth(screen);
   },
   authField(event) {
     clearError(this);
     this.setData({ [event.currentTarget.dataset.field]: event.detail.value });
+  },
+  togglePasswordVisibility(event) {
+    const { field } = event.currentTarget.dataset;
+    if (this.data.loggingIn || !passwordFields.includes(field)) return;
+    this.setData({ [`visiblePasswords.${field}`]: !this.data.visiblePasswords[field] });
+  },
+  openWechatBinding() {
+    if (this.data.canRecoverWithCurrentWechat) {
+      wx.showModal({
+        title: '换绑微信', content: '请在要绑定的微信中打开小程序，用当前账号和密码登录，再进入「账号与安全」换绑。',
+        showCancel: false
+      });
+      return;
+    }
+    nav.go('account', { mode: 'login', screen: 'rebind', from: 'security' });
   },
   async fillWechatPhone(event) {
     if (this.data.loggingIn || this.data.fillingPhone) return;
@@ -159,7 +190,7 @@ Page({
   prepareReset() {
     if (!this.data.recoveryName || this.data.loggingIn) return;
     clearError(this);
-    this.setData({ authScreen: 'reset', authTitle: authTitles.reset });
+    this.setData({ authScreen: 'reset', authTitle: authTitles.reset, showPasswordInput: true });
   },
   backToLogin() {
     const name = this.data.recoveryName;
@@ -176,10 +207,10 @@ Page({
     const action = authActions[authScreen];
     if (!action) return;
     const name = authUsername.trim();
-    if (['login', 'signup'].includes(authScreen) && !validUsername.test(name) && !phoneUsername.test(name)) {
+    if (accountInput.includes(authScreen) && !validUsername.test(name) && !phoneUsername.test(name)) {
       return showError('请输入手机号，或 3–24 位字母、数字、下划线组成的账号', this);
     }
-    if (!['recover', 'code'].includes(authScreen) && (password.length < 8 || password.length > 64)) {
+    if (passwordInput.includes(authScreen) && (password.length < 8 || password.length > 64)) {
       return showError('密码需为 8–64 个字符', this);
     }
     if (['signup', 'reset', 'change'].includes(authScreen) && password !== confirmPassword) {
@@ -188,17 +219,33 @@ Page({
     if (authScreen === 'signup' && !agreed) {
       return showError('请先阅读并同意使用条款和隐私保护指引', this);
     }
-    if (['change', 'code'].includes(authScreen) && !currentPassword) {
+    if (passwordVerification.includes(authScreen) && !currentPassword) {
       return showError('请输入当前密码', this);
     }
     const recovering = ['recover', 'reset'].includes(authScreen);
     if (recovering && recoveryMethod === 'code' && !recoveryInput.trim()) {
       return showError('请输入保存的恢复码', this);
     }
-    const params = { username: authScreen === 'reset' ? recoveryName : name, password };
+    const params = {};
+    if (accountInput.includes(authScreen)) params.username = name;
+    if (passwordInput.includes(authScreen)) params.password = password;
+    if (authScreen === 'reset') params.username = recoveryName;
     if (authScreen === 'signup') params.agreed = agreed;
     if (recovering) Object.assign(params, { method: recoveryMethod, recoveryCode: recoveryInput });
-    if (['change', 'code'].includes(authScreen)) params.currentPassword = currentPassword;
+    if (passwordVerification.includes(authScreen)) params.currentPassword = currentPassword;
+    if (authScreen === 'rebind') {
+      if (this.confirmingBinding) return;
+      this.confirmingBinding = true;
+      try {
+        const confirmed = await new Promise(resolve => wx.showModal({
+          title: '换绑到当前微信？',
+          content: '换绑后，原微信将无法快捷登录或找回此账号，其他设备需要重新登录。',
+          confirmText: '确认换绑', success: result => resolve(result.confirm), fail: () => resolve(false)
+        }));
+        if (!confirmed) return;
+        params.confirmed = true;
+      } finally { this.confirmingBinding = false; }
+    }
     await this.runAuth(authLoading[authScreen], async () => {
       if (authScreen !== 'recover' && store.accountId()) await store.flushCloud();
       const result = await cloud.call(action, params);
@@ -210,11 +257,12 @@ Page({
         this.pendingSession = result.session || '';
         this.setData({
           authScreen: 'saveCode', authTitle: authTitles.saveCode, accountName: result.username,
-          recoveryCode: result.recoveryCode, recoveryInput: '', password: '', currentPassword: '', confirmPassword: ''
+          recoveryCode: result.recoveryCode, recoveryInput: '', password: '', currentPassword: '', confirmPassword: '', visiblePasswords: {}
         });
         return;
       }
-      await store.connectCloud(result.session);
+      if (result.session) await store.connectCloud(result.session);
+      if (this.data.fromSecurity) wx.showToast({ title: authScreen === 'rebind' ? '换绑成功' : '已保存', icon: 'success' });
       await this.finishSignIn();
     });
   },
@@ -247,6 +295,15 @@ Page({
 
     const previous = pages[pages.length - 2];
     const data = getApp().globalData;
+    if (this.destinationAfterLogin) {
+      data.loginAction = null;
+      await new Promise((resolve, reject) => wx.redirectTo({
+        url: this.destinationAfterLogin,
+        success: resolve,
+        fail: () => reject(new Error('已登录，但暂时无法打开页面，请重试'))
+      }));
+      return;
+    }
     const action = data.loginAction;
     const url = '/pages/profile/index';
     const returned = await new Promise((resolve, reject) => {
@@ -266,16 +323,22 @@ Page({
     if (returned && current[current.length - 1] === previous) action?.();
   },
   async loadSecurity() {
+    if (this.data.loadingSecurity) return;
+    const account = store.accountId();
+    this.setData({ loadingSecurity: true, securityError: false });
     try {
-      const result = await withLoading('正在加载账号信息', () => cloud.call('security'), { mask: false });
-      this.setData({ accountName: result.username, hasPassword: result.hasPassword,
+      const result = await cloud.call('security');
+      if (account !== store.accountId()) return;
+      this.setData({ accountName: result.username, hasPassword: result.hasPassword, wechatBindingLabel: result.wechatBindingLabel,
         canRecoverWithCurrentWechat: result.canRecoverWithCurrentWechat, securityReady: true, securityError: false });
     } catch (error) {
+      if (account !== store.accountId()) { this.refresh(); return; }
       this.setData({ securityReady: false, securityError: true });
       showError('暂时无法获取账号信息', this);
-    }
+    } finally { this.setData({ loadingSecurity: false }); }
   },
   open(event) { nav.go('account', { mode: event.currentTarget.dataset.mode }); },
+  openFeedback() { this.selectComponent('#feedback-panel')?.open(); },
   selectPrivacy(event) {
     const { name } = event.currentTarget.dataset;
     nav.requireLogin(() => {
@@ -289,23 +352,36 @@ Page({
     this.refresh();
   },
   field(event) { this.setData({ [event.currentTarget.dataset.field]: event.detail.value }); },
-  profileField(event) { this.setData({ ['profile.' + event.currentTarget.dataset.field]: event.detail.value }); },
+  profileField(event) {
+    const { field } = event.currentTarget.dataset;
+    if (field === 'name' && store.isSystemAdmin()) return;
+    this.setData({ ['profile.' + field]: event.detail.value });
+  },
   avatar() { media.chooseImage(avatar => this.setData({ 'profile.avatar': avatar })); },
-  saveProfile() {
-    if (!this.data.loggedIn) return;
+  async saveProfile() {
+    const account = store.accountId();
+    if (!account || this.data.savingProfile) return;
     const profile = { ...this.data.profile, name: this.data.profile.name.trim(), bio: this.data.profile.bio.trim() };
     if (profile.name.length < 2) return showError('昵称至少 2 个字', this);
-    store.write({ profile });
-    wx.navigateBack();
+    try { store.write({ profile }); }
+    catch { return; }
+    this.setData({ savingProfile: true });
+    try {
+      await store.flushCloud();
+      const pages = getCurrentPages();
+      if (store.accountId() === account && pages[pages.length - 1] === this) wx.navigateBack();
+    } catch {
+      showError('资料已保存在本机，暂时无法同步到云端', this);
+    } finally { this.setData({ savingProfile: false }); }
   },
   reason(event) { this.setData({ reason: event.currentTarget.dataset.reason }); },
   saveReport() {
     const text = this.data.feedback.trim();
     if (!text) return showError('请填写遇到的问题', this);
     nav.requireLogin(() => {
-      store.write({ reports: [{ id: store.id(), text, reason: this.data.reason, target: this.data.target, created: nav.dateLabel(Date.now()) }, ...store.read().reports] });
+      try { recordReport({ text, reason: this.data.reason, target: this.data.target }); }
+      catch { return; }
       this.setData({ feedback: '' });
-      this.refresh();
       wx.showToast({ title: '已记录，将同步到云端', icon: 'none' });
     });
   }

@@ -1,3 +1,4 @@
+const { themedPage } = require('../../utils/theme');
 const nav = require('../../utils/nav');
 const store = require('../../utils/store');
 const catalog = require('../../utils/catalog');
@@ -5,10 +6,9 @@ const catalog = require('../../utils/catalog');
 const labels = { prep: '制作准备', steps: '分步制作', done: '制作完成' };
 const two = value => String(value).padStart(2, '0');
 
-Page({
+themedPage({
   data: { allowed: false, mode: 'prep', title: '制作准备', recipe: null, servings: 1, materials: [], toolsReady: false, ready: false },
   onLoad(options) {
-    if (!nav.admit(this, options)) return;
     this.setData({ allowed: true });
     if (options.mode === 'steps') {
       const current = store.session();
@@ -161,7 +161,7 @@ Page({
   save() {
     nav.requireLogin(() => { store.saveCompletion(this.completedId); this.updateRecord(); });
   },
-  comments() { nav.go('social', { mode: 'comments', id: this.data.recipe.id }); },
+  comments() { nav.recipeComments(this.data.recipe.id); },
   home() { wx.switchTab({ url: '/pages/home/index' }); },
   goBack() {
     if (this.data.mode !== 'steps' || !this.current) {

@@ -4,20 +4,23 @@ const store = require('./utils/store');
 App({
   globalData: {
     discoverFilters: {},
-    pendingPath: '',
-    loginAction: null
+    loginAction: null,
+    restoringAccount: false
   },
   onLaunch() {
     cloud.init();
     if (cloud.enabled) {
-      store.restoreCloud().then(restored => {
-        if (!restored) return;
+      this.globalData.restoringAccount = true;
+      const finishRestore = restored => {
+        this.globalData.restoringAccount = false;
         const pages = getCurrentPages();
         const current = pages[pages.length - 1];
-        if (current && ['home', 'community', 'messages', 'profile', 'recipe', 'library'].some(page => current.route === `pages/${page}/index`)) {
-          current.onShow();
-        }
-      }).catch(() => {});
+        const refreshPages = ['messages', 'profile', 'recipe', 'library'];
+        if (restored) refreshPages.push('home', 'community');
+        const accountSecurity = current?.route === 'pages/account/index' && current.data.mode === 'security';
+        if (accountSecurity || (current && refreshPages.some(page => current.route === `pages/${page}/index`))) current.onShow();
+      };
+      store.restoreCloud().then(finishRestore, () => finishRestore(false)).catch(() => {});
       wx.onNetworkStatusChange(status => { if (status.isConnected) store.flushCloud().catch(() => {}); });
     }
   },

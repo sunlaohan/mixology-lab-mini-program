@@ -1,0 +1,16 @@
+.feedback-sheet {
+  margin-bottom: var(--feedback-keyboard);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--surface);
+  overflow: hidden;
+}
+.feedback-header { padding: var(--space-12) var(--space-24); }
+.feedback-close { width: var(--tap-target); height: var(--tap-target); margin-right: calc(-1 * var(--space-8)); color: var(--secondary); }
+.feedback-body { max-height: min(58vh, calc(100vh - var(--feedback-keyboard) - 165px)); padding: 0 var(--space-24); box-sizing: border-box; }
+.field.feedback-input { min-height: 110px; height: 110px; margin-top: var(--space-12); background: var(--raised); }
+.feedback-error { color: var(--danger); margin-top: var(--space-8); }
+.feedback-history { margin-top: var(--space-16); }
+.feedback-record { border-top: 1rpx solid var(--line); margin-top: var(--space-8); padding-top: var(--space-8); }
+.feedback-record-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.feedback-footer { display: flex; padding: var(--space-16) var(--space-24) calc(var(--space-16) + var(--safe-bottom)); }
+.keyboard-open .feedback-footer { padding-bottom: var(--space-16); }
